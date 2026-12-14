@@ -1,0 +1,27 @@
+docs/
+
+# Dependencies & Build
+node_modules/
+.next/
+out/
+
+# Environment
+.env*.local
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Dependencies & Build
+node_modules/
+.next/
+out/
+
+# Environment
+.env*.local
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+AGENTS.md

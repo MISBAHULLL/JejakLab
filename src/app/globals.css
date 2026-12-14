@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  /* Light Mode — Clean Pure-White Gallery (Default) */
+  --surface: #ffffff;
+  --surface-subtle: #f7f8fa;
+  --surface-muted: #eef0f4;
+
+  --ink: #0d0d0d;
+  --ink-muted: #6b7280;
+  --ink-watermark: #f1f2f5;
+
+  --line: #e5e7eb;
+  --cta: #0d0d0d;
+  --cta-hover: #262626;
+  --cta-ink: #ffffff;
+  --accent: #e11d48;
+
+  /* Pastel Product Card Surfaces (Light) */
+  --card-rose: #fbc5cc;
+  --card-amber: #f5d8a8;
+  --card-blue: #c9d8f8;
+  --card-peach: #f8cbb8;
+}
+
+.dark {
+  /* Dark Mode — Zellerfeld Industrial Dark */
+  --surface: #0a0a0a;
+  --surface-subtle: #141414;
+  --surface-muted: #1f1f1f;
+
+  --ink: #f5f5f5;
+  --ink-muted: #a3a3a3;
+  --ink-watermark: #171717;
+
+  --line: #262626;
+  --cta: #f5f5f5;
+  --cta-hover: #d4d4d4;
+  --cta-ink: #0a0a0a;
+  --accent: #fb7185;
+
+  /* Muted Product Card Surfaces (Dark) */
+  --card-rose: #3b1d24;
+  --card-amber: #382c18;
+  --card-blue: #1c2740;
+  --card-peach: #3b241d;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-muted: var(--surface-muted);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-watermark: var(--ink-watermark);
+
+  --color-line: var(--line);
+  --color-cta: var(--cta);
+  --color-cta-hover: var(--cta-hover);
+  --color-cta-ink: var(--cta-ink);
+  --color-accent: var(--accent);
+
+  --color-card-rose: var(--card-rose);
+  --color-card-amber: var(--card-amber);
+  --color-card-blue: var(--card-blue);
+  --color-card-peach: var(--card-peach);
+}
+
+body {
+  background-color: var(--surface);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
