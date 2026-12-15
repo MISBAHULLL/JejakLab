@@ -174,29 +174,14 @@ export function ProductDetailClient({
     scrollToSlide(safeSlideIndex + delta);
   }
 
-  // Sinkronkan thumbnail aktif + kurva plateau blur-feather seam saat geser (60fps tanpa React re-render)
+  // Sinkronkan thumbnail aktif saat user menggeser lewat trackpad, touch, atau drag
   function handleStageScroll() {
     const container = stageTrackRef.current;
     if (!container || container.clientWidth === 0) return;
 
-    const exactIndex = container.scrollLeft / container.clientWidth;
-    const frac = exactIndex - Math.floor(exactIndex);
-    const ramp = 0.08;
-
-    let seamStrength = 0;
-    if (frac > 0.004 && frac < 0.996) {
-      if (frac < ramp) {
-        seamStrength = frac / ramp;
-      } else if (frac > 1 - ramp) {
-        seamStrength = (1 - frac) / ramp;
-      } else {
-        seamStrength = 1;
-      }
-    }
-
-    container.style.setProperty("--seam-strength", seamStrength.toFixed(3));
-
-    const nearestIndex = Math.round(exactIndex);
+    const nearestIndex = Math.round(
+      container.scrollLeft / container.clientWidth
+    );
     const bounded = Math.max(0, Math.min(nearestIndex, slides.length - 1));
     if (bounded !== activeSlideIndex) {
       setActiveSlideIndex(bounded);
@@ -367,28 +352,33 @@ export function ProductDetailClient({
                 onPointerMove={handleStagePointerMove}
                 onPointerUp={handleStagePointerEnd}
                 onPointerLeave={handleStagePointerEnd}
-                style={{ "--seam-strength": "0" } as CSSProperties}
                 className="absolute inset-0 z-10 flex h-full w-full snap-x snap-mandatory cursor-grab overflow-x-auto select-none active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {slides.map((slide, index) => {
                   const isFullBleed =
                     slide.kind === "motion" || slide.kind === "editorial";
                   const prevSlide = index > 0 ? slides[index - 1] : null;
+                  const nextSlide =
+                    index < slides.length - 1 ? slides[index + 1] : null;
                   const prevIsFullBleed =
                     prevSlide?.kind === "motion" ||
                     prevSlide?.kind === "editorial";
+                  const nextIsFullBleed =
+                    nextSlide?.kind === "motion" ||
+                    nextSlide?.kind === "editorial";
                   const featherLeftFromStudio =
                     index > 0 && isFullBleed && !prevIsFullBleed;
                   const showSoftSeam =
                     index > 0 && (isFullBleed || prevIsFullBleed);
 
+                  // Feather permanen di tepi kiri media saat bersebelahan dengan slide studio
                   const mediaMaskStyle: CSSProperties | undefined =
                     featherLeftFromStudio
                       ? {
                           maskImage:
-                            "linear-gradient(to right, rgb(0 0 0 / calc(1 - var(--seam-strength, 0))) 0%, rgb(0 0 0 / calc(1 - var(--seam-strength, 0) * 0.82)) 9%, rgb(0 0 0 / calc(1 - var(--seam-strength, 0) * 0.42)) 19%, black 32%, black 100%)",
+                            "linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.2) 5%, rgba(0, 0, 0, 0.68) 12%, black 22%, black 100%)",
                           WebkitMaskImage:
-                            "linear-gradient(to right, rgb(0 0 0 / calc(1 - var(--seam-strength, 0))) 0%, rgb(0 0 0 / calc(1 - var(--seam-strength, 0) * 0.82)) 9%, rgb(0 0 0 / calc(1 - var(--seam-strength, 0) * 0.42)) 19%, black 32%, black 100%)",
+                            "linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.2) 5%, rgba(0, 0, 0, 0.68) 12%, black 22%, black 100%)",
                         }
                       : undefined;
 
@@ -401,33 +391,32 @@ export function ProductDetailClient({
                           : "relative flex h-full w-full shrink-0 snap-center items-center justify-center px-12 pt-14 pb-24"
                       }
                     >
-                      {/* Atmosfer Blur + Soft Airbrush Mist tepat di zona transisi agar garis pembatas hilang */}
+                      {/* Pembatas Blur + Soft Airbrush permanen (aktif terus di segala arah geser) */}
                       {showSoftSeam && (
                         <div
                           aria-hidden="true"
-                          style={{ opacity: "var(--seam-strength, 0)" }}
-                          className="pointer-events-none absolute inset-y-0 -left-32 z-30 w-64 will-change-[opacity]"
+                          className="pointer-events-none absolute inset-y-0 -left-16 z-30 w-32 sm:-left-24 sm:w-48"
                         >
                           {/* Optical soft blur melandai tanpa tepi tajam */}
                           <div
                             className="absolute inset-0 backdrop-blur-2xl"
                             style={{
                               maskImage:
-                                "linear-gradient(to right, transparent 0%, black 46%, black 54%, transparent 100%)",
+                                "linear-gradient(to right, transparent 0%, black 42%, black 58%, transparent 100%)",
                               WebkitMaskImage:
-                                "linear-gradient(to right, transparent 0%, black 46%, black 54%, transparent 100%)",
+                                "linear-gradient(to right, transparent 0%, black 42%, black 58%, transparent 100%)",
                             }}
                           />
 
-                          {/* Kabut airbrush organik super halus */}
+                          {/* Kabut airbrush organik halus permanen */}
                           {prevIsFullBleed ? (
                             <div
-                              className="absolute inset-0 bg-neutral-950/85"
+                              className="absolute inset-0 bg-neutral-950/75"
                               style={{
                                 maskImage:
-                                  "linear-gradient(to right, transparent 0%, black 48%, black 52%, transparent 100%)",
+                                  "linear-gradient(to right, transparent 0%, black 46%, black 54%, transparent 100%)",
                                 WebkitMaskImage:
-                                  "linear-gradient(to right, transparent 0%, black 48%, black 52%, transparent 100%)",
+                                  "linear-gradient(to right, transparent 0%, black 46%, black 54%, transparent 100%)",
                               }}
                             />
                           ) : (
@@ -444,13 +433,13 @@ export function ProductDetailClient({
                                   width="200%"
                                   height="110%"
                                 >
-                                  <feGaussianBlur stdDeviation="20" />
+                                  <feGaussianBlur stdDeviation="18" />
                                 </filter>
                               </defs>
                               <path
-                                d="M62,-20 C36,75 84,155 46,248 C28,315 80,395 44,490 C30,545 72,585 52,620 L106,620 C126,530 82,450 112,360 C128,288 82,210 114,125 C128,60 88,15 104,-20 Z"
+                                d="M64,-20 C40,75 84,155 48,248 C32,315 80,395 46,490 C34,545 72,585 54,620 L104,620 C122,530 82,450 110,360 C124,288 82,210 112,125 C124,60 88,15 102,-20 Z"
                                 fill="currentColor"
-                                opacity="0.65"
+                                opacity="0.6"
                                 filter={`url(#brush-soft-${slide.id})`}
                               />
                             </svg>
@@ -474,6 +463,18 @@ export function ProductDetailClient({
                             playsInline
                             className="pointer-events-none h-full w-full object-cover"
                           />
+                          {prevIsFullBleed && (
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-neutral-950 via-neutral-950/55 to-transparent"
+                            />
+                          )}
+                          {nextIsFullBleed && (
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-neutral-950 via-neutral-950/55 to-transparent"
+                            />
+                          )}
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/45 to-transparent"
@@ -498,6 +499,18 @@ export function ProductDetailClient({
                             sizes="(max-width: 1024px) 100vw, 58vw"
                             className="object-cover"
                           />
+                          {prevIsFullBleed && (
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-neutral-950 via-neutral-950/55 to-transparent"
+                            />
+                          )}
+                          {nextIsFullBleed && (
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-neutral-950 via-neutral-950/55 to-transparent"
+                            />
+                          )}
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/40 to-transparent"
