@@ -15,6 +15,16 @@ import type {
   ShoeType,
 } from "@/domain/catalog/types";
 
+interface ExploreCardItem {
+  readonly id: string;
+  readonly title: string;
+  readonly tag: string;
+  readonly subtitle: string;
+  readonly href: string;
+  readonly imageUrl: string;
+  readonly previewVideoUrl?: string;
+}
+
 type SidebarPreviewTarget =
   | {
       readonly kind: "category";
@@ -25,6 +35,10 @@ type SidebarPreviewTarget =
       readonly kind: "shoeType";
       readonly value: ShoeType;
       readonly label: string;
+    }
+  | {
+      readonly kind: "explore";
+      readonly card: ExploreCardItem;
     };
 
 interface SidebarMenuProps {
@@ -55,25 +69,32 @@ const SILHOUETTE_ITEMS: readonly {
   { value: "barefoot", label: "Barefoot" },
 ];
 
-const EXPLORE_CARDS: readonly {
-  readonly title: string;
-  readonly href: string;
-  readonly imageUrl: string;
-}[] = [
+const EXPLORE_CARDS: readonly ExploreCardItem[] = [
   {
+    id: "exp-high-demand",
     title: "In High Demand",
+    tag: "MOST WANTED",
+    subtitle: "Editorial silhouettes printed to order",
     href: "#in-high-demand",
     imageUrl: "/images/lifestyle/lattice-runner-01.jpg",
   },
   {
-    title: "Everyday Comfort",
-    href: "#everyday-slides",
-    imageUrl: "/images/lifestyle/aero-mule-v2.jpg",
-  },
-  {
+    id: "exp-shorts",
     title: "Jejak Shorts",
+    tag: "9:16 REELS",
+    subtitle: "Watch our 3D lattice footwear in motion",
     href: "#jejak-shorts",
     imageUrl: "/images/lifestyle/apex-trail-04.jpg",
+    previewVideoUrl: "/images/videos/lattice-runner.mp4",
+  },
+  {
+    id: "exp-everyday",
+    title: "Everyday Comfort",
+    tag: "SLIP-ON DROPS",
+    subtitle: "Zero-seam slides and sculptural mules",
+    href: "#everyday-slides",
+    imageUrl: "/images/lifestyle/aero-mule-v2.jpg",
+    previewVideoUrl: "/images/videos/wave.mp4",
   },
 ];
 
@@ -81,7 +102,7 @@ const PREVIEW_LIMIT = 4;
 
 function getPreviewProducts(
   products: readonly Product[],
-  target: SidebarPreviewTarget
+  target: Exclude<SidebarPreviewTarget, { kind: "explore" }>
 ): Product[] {
   if (target.kind === "category") {
     return getTopProductsByCategory(products, target.value, PREVIEW_LIMIT);
@@ -130,7 +151,10 @@ export function SidebarMenu({
     return null;
   }
 
-  const previewProducts = getPreviewProducts(products, previewTarget);
+  const previewProducts =
+    previewTarget.kind === "explore"
+      ? []
+      : getPreviewProducts(products, previewTarget);
 
   function handleNavigateCategory(category: ProductCategory) {
     onSelectCategory(category);
@@ -260,7 +284,9 @@ export function SidebarMenu({
                       })
                     }
                     onClick={() => {
-                      const first = previewProducts[0];
+                      const first = selectCatalogProducts(products, {
+                        shoeType: item.value,
+                      })[0];
                       if (first) handlePickProduct(first);
                     }}
                     className={`flex w-full items-center justify-between rounded-xl border px-4 py-2.5 text-left text-xs font-bold tracking-wide transition-colors cursor-pointer ${
@@ -277,139 +303,210 @@ export function SidebarMenu({
             </div>
           </div>
 
-          {/* Grup 3: Explore Visual Cards ala Zellerfeld */}
+          {/* Grup 3: Explore Visual Banner Cards (Hover menampilkan Full-Height Preview di Panel Kanan) */}
           <div className="mt-6">
             <p className="mb-2.5 text-[10px] font-semibold tracking-[0.18em] uppercase text-ink-muted">
               Explore
             </p>
             <div className="space-y-2.5">
-              {EXPLORE_CARDS.map((card) => (
-                <a
-                  key={card.title}
-                  href={card.href}
-                  onClick={onClose}
-                  className="group relative flex h-24 items-end justify-between overflow-hidden rounded-xl border border-line bg-neutral-900 p-3.5"
-                >
-                  <Image
-                    src={card.imageUrl}
-                    alt={card.title}
-                    fill
-                    sizes="300px"
-                    className="object-cover opacity-80 transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
-                  />
-                  <span className="relative z-10 text-xs font-bold text-white">
-                    {card.title}
-                  </span>
-                  <span className="relative z-10 inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/15 text-white backdrop-blur-sm transition-transform group-hover:translate-x-0.5">
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* PANEL KANAN (Extended Preview): Top 1–4 Produk Live saat Hover */}
-        <div className="hidden h-full flex-1 flex-col overflow-y-auto bg-surface p-6 sm:flex">
-          <div className="mb-4 flex items-center justify-between">
-            <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-ink-muted">
-              Top {previewTarget.label}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                if (previewTarget.kind === "category") {
-                  handleNavigateCategory(previewTarget.value);
-                } else if (previewProducts[0]) {
-                  handlePickProduct(previewProducts[0]);
-                }
-              }}
-              className="inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.14em] uppercase text-[#ff5226] hover:opacity-80 cursor-pointer"
-            >
-              <span>All {previewTarget.label}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          {previewProducts.length === 0 ? (
-            <p className="py-12 text-center text-xs text-ink-muted">
-              Belum ada produk untuk filter ini.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {previewProducts.map((product, index) => {
-                const isFirst = index === 0;
-                const price = getEffectivePriceCents(
-                  product.priceCents,
-                  product.discountPercent
-                );
+              {EXPLORE_CARDS.map((card) => {
+                const isActive =
+                  previewTarget.kind === "explore" &&
+                  previewTarget.card.id === card.id;
 
                 return (
-                  <button
-                    key={product.id}
-                    type="button"
-                    onClick={() => handlePickProduct(product)}
-                    className={`group relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-line text-left transition-all hover:border-ink/40 cursor-pointer ${
-                      isFirst
-                        ? "min-h-[210px] bg-surface-muted dark:bg-neutral-800/90"
-                        : "min-h-[115px] bg-surface-subtle"
+                  <a
+                    key={card.id}
+                    href={card.href}
+                    onMouseEnter={() =>
+                      setPreviewTarget({ kind: "explore", card })
+                    }
+                    onFocus={() => setPreviewTarget({ kind: "explore", card })}
+                    onClick={onClose}
+                    className={`group relative flex h-32 items-end justify-between overflow-hidden rounded-xl border bg-neutral-900 p-3.5 transition-all ${
+                      isActive ? "border-ink ring-1 ring-ink" : "border-line"
                     }`}
                   >
-                    <span className="absolute top-2.5 left-2.5 z-10 inline-flex h-6 min-w-7 items-center justify-center rounded border border-line bg-surface px-1.5 text-[11px] font-bold text-ink">
-                      {index + 1}
-                    </span>
-
+                    <Image
+                      src={card.imageUrl}
+                      alt={card.title}
+                      fill
+                      sizes="300px"
+                      className="object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
+                    />
                     <div
-                      className={`flex flex-1 items-center justify-center px-6 ${
-                        isFirst ? "pt-8 pb-3" : "pt-4 pb-1"
-                      }`}
-                    >
-                      <Image
-                        src={product.imageUrl}
-                        alt={product.name}
-                        width={isFirst ? 280 : 180}
-                        height={isFirst ? 150 : 95}
-                        className={`w-full object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.16)] transition-transform duration-300 group-hover:scale-105 ${
-                          isFirst ? "h-28" : "h-14"
-                        }`}
-                      />
-                    </div>
-
-                    <div className="flex items-end justify-between gap-2 px-3.5 pb-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-ink">
-                          {product.name}
-                        </p>
-                        <p className="truncate text-[10px] tracking-[0.12em] uppercase text-ink-muted">
-                          {product.creatorName}
-                        </p>
-                      </div>
-
-                      <div className="shrink-0 text-right">
-                        <div className="mb-0.5 flex items-center justify-end gap-1">
-                          {product.colorways.map((c) => (
-                            <span
-                              key={c.name}
-                              style={{ backgroundColor: c.hex }}
-                              className="h-1.5 w-1.5 rounded-full border border-line"
-                            />
-                          ))}
-                        </div>
-                        <p className="text-xs font-bold text-ink">
-                          {formatUsdFromCents(price)}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
+                    />
+                    <span className="relative z-10 text-sm font-bold text-white">
+                      {card.title}
+                    </span>
+                    <span className="relative z-10 inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/15 text-white backdrop-blur-sm transition-transform group-hover:translate-x-0.5">
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </a>
                 );
               })}
             </div>
-          )}
+          </div>
         </div>
+
+        {/* PANEL KANAN: Full-Height Editorial/Video Preview (saat hover Explore) ATAU Top 1–4 Produk */}
+        {previewTarget.kind === "explore" ? (
+          <a
+            href={previewTarget.card.href}
+            onClick={onClose}
+            className="group relative hidden h-full flex-1 flex-col justify-between overflow-hidden bg-neutral-950 p-6 sm:flex"
+          >
+            {/* Background Full-Height Video 9:16 atau Foto Editorial */}
+            {previewTarget.card.previewVideoUrl ? (
+              <video
+                key={previewTarget.card.id}
+                src={previewTarget.card.previewVideoUrl}
+                poster={previewTarget.card.imageUrl}
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+            ) : (
+              <Image
+                src={previewTarget.card.imageUrl}
+                alt={previewTarget.card.title}
+                fill
+                sizes="450px"
+                className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+            )}
+
+            {/* Scrim Gelap Halus agar Teks Putih Selalu Tajam */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/25 to-black/65"
+            />
+
+            {/* Pojok Kiri Atas: Tag Kecil Monospace ala "TOP 30" di Zellerfeld */}
+            <span className="relative z-10 text-[11px] font-bold tracking-[0.2em] uppercase text-white/85">
+              {previewTarget.card.tag}
+            </span>
+
+            {/* Tengah: Judul Display Putih Besar */}
+            <div className="relative z-10 text-center">
+              <h3 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-md">
+                {previewTarget.card.title}
+              </h3>
+              <p className="mt-2 text-xs text-white/80">
+                {previewTarget.card.subtitle}
+              </p>
+            </div>
+
+            {/* Bawah: CTA Halus */}
+            <div className="relative z-10 flex items-center justify-center">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/40 px-4 py-2 text-[11px] font-bold tracking-[0.16em] uppercase text-white backdrop-blur-md transition-colors group-hover:bg-white group-hover:text-neutral-950">
+                <span>Explore Section</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          </a>
+        ) : (
+          <div className="hidden h-full flex-1 flex-col overflow-y-auto bg-surface p-6 sm:flex">
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-ink-muted">
+                Top {previewTarget.label}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (previewTarget.kind === "category") {
+                    handleNavigateCategory(previewTarget.value);
+                  } else if (previewProducts[0]) {
+                    handlePickProduct(previewProducts[0]);
+                  }
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.14em] uppercase text-[#ff5226] hover:opacity-80 cursor-pointer"
+              >
+                <span>All {previewTarget.label}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {previewProducts.length === 0 ? (
+              <p className="py-12 text-center text-xs text-ink-muted">
+                Belum ada produk untuk filter ini.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {previewProducts.map((product, index) => {
+                  const isFirst = index === 0;
+                  const price = getEffectivePriceCents(
+                    product.priceCents,
+                    product.discountPercent
+                  );
+
+                  return (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onClick={() => handlePickProduct(product)}
+                      className={`group relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-line text-left transition-all hover:border-ink/40 cursor-pointer ${
+                        isFirst
+                          ? "min-h-[210px] bg-surface-muted dark:bg-neutral-800/90"
+                          : "min-h-[115px] bg-surface-subtle"
+                      }`}
+                    >
+                      <span className="absolute top-2.5 left-2.5 z-10 inline-flex h-6 min-w-7 items-center justify-center rounded border border-line bg-surface px-1.5 text-[11px] font-bold text-ink">
+                        {index + 1}
+                      </span>
+
+                      <div
+                        className={`flex flex-1 items-center justify-center px-6 ${
+                          isFirst ? "pt-8 pb-3" : "pt-4 pb-1"
+                        }`}
+                      >
+                        <Image
+                          src={product.imageUrl}
+                          alt={product.name}
+                          width={isFirst ? 280 : 180}
+                          height={isFirst ? 150 : 95}
+                          className={`w-full object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.16)] transition-transform duration-300 group-hover:scale-105 ${
+                            isFirst ? "h-28" : "h-14"
+                          }`}
+                        />
+                      </div>
+
+                      <div className="flex items-end justify-between gap-2 px-3.5 pb-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-ink">
+                            {product.name}
+                          </p>
+                          <p className="truncate text-[10px] tracking-[0.12em] uppercase text-ink-muted">
+                            {product.creatorName}
+                          </p>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          <div className="mb-0.5 flex items-center justify-end gap-1">
+                            {product.colorways.map((c) => (
+                              <span
+                                key={c.name}
+                                style={{ backgroundColor: c.hex }}
+                                className="h-1.5 w-1.5 rounded-full border border-line"
+                              />
+                            ))}
+                          </div>
+                          <p className="text-xs font-bold text-ink">
+                            {formatUsdFromCents(price)}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </aside>
     </div>
   );
