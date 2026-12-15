@@ -11,6 +11,7 @@ import type {
   ProductCategory,
   ShortReel,
 } from "@/domain/catalog/types";
+import { Footer } from "./Footer";
 import { type CartSelection, HeroShowcase } from "./HeroShowcase";
 import { Navbar } from "./Navbar";
 import { PopularSpotlightBanner } from "./PopularSpotlightBanner";
@@ -56,6 +57,11 @@ export function StorefrontClient({
     ...selectCatalogProducts(products, { shoeType: "slides" }),
     ...selectCatalogProducts(products, { shoeType: "mules" }),
   ];
+
+  // Data untuk Styles under $120 — memakai filter harga efektif setelah diskon dari Unit 1!
+  const under120Products = selectCatalogProducts(products, {
+    maxPriceCents: 12000,
+  });
 
   function handleAddToCart(selection: CartSelection) {
     setCart((prev) => [...prev, selection]);
@@ -158,7 +164,19 @@ export function StorefrontClient({
           shorts={shorts}
           onSelectProductId={handleSelectProductById}
         />
+
+        {/* Sub-Unit 2B.6: Styles under $120 + Footer */}
+        <ProductCarouselSection
+          id="under-120"
+          title="Styles under $120"
+          subtitle="Accessible 3D Printed Drops"
+          products={under120Products}
+          variant="studio"
+          onSelectProduct={handleSelectFromCarousel}
+        />
       </main>
+
+      <Footer />
     </div>
   );
 }
