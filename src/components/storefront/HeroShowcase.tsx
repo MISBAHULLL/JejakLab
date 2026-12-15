@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
+import type { AddToCartInput } from "@/domain/cart/cartService";
 import { getEffectivePriceCents } from "@/domain/catalog/catalogService";
 import {
   CARD_TONE_CLASS,
@@ -16,17 +17,9 @@ import { ShoeVisual } from "./ShoeVisual";
 
 gsap.registerPlugin(useGSAP);
 
-export interface CartSelection {
-  readonly productId: string;
-  readonly productName: string;
-  readonly colorName: string;
-  readonly size: string;
-  readonly priceCents: number;
-}
-
 interface HeroShowcaseProps {
   readonly products: readonly Product[];
-  readonly onAddToCart: (selection: CartSelection) => void;
+  readonly onAddToCart: (input: AddToCartInput) => void;
 }
 
 export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
@@ -426,9 +419,10 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
                   onAddToCart({
                     productId: activeProduct.id,
                     productName: activeProduct.name,
+                    imageUrl: activeColor.imageUrl ?? activeProduct.imageUrl,
                     colorName: activeColor.name,
                     size: activeSize,
-                    priceCents: effectivePrice,
+                    unitPriceCents: effectivePrice,
                   })
                 }
                 className="min-w-[168px] rounded-xl bg-cta px-8 py-4 text-sm font-semibold text-cta-ink transition-all duration-200 hover:-translate-y-0.5 hover:bg-cta-hover active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"

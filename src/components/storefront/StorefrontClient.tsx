@@ -2,6 +2,14 @@
 
 import { useState } from "react";
 import {
+  type AddToCartInput,
+  type CartItem,
+  addItemToCart,
+  getCartSummary,
+  removeItemFromCart,
+  updateCartItemQuantity,
+} from "@/domain/cart/cartService";
+import {
   getMostPopularSpotlight,
   selectCatalogProducts,
 } from "@/domain/catalog/catalogService";
@@ -11,8 +19,9 @@ import type {
   ProductCategory,
   ShortReel,
 } from "@/domain/catalog/types";
+import { CartDrawer } from "./CartDrawer";
 import { Footer } from "./Footer";
-import { type CartSelection, HeroShowcase } from "./HeroShowcase";
+import { HeroShowcase } from "./HeroShowcase";
 import { Navbar } from "./Navbar";
 import { PopularSpotlightBanner } from "./PopularSpotlightBanner";
 import { ProductCarouselSection } from "./ProductCarouselSection";
@@ -33,7 +42,10 @@ export function StorefrontClient({
 }: StorefrontClientProps) {
   const [activeCategory, setActiveCategory] = useState<ProductCategory>("men");
   const [search, setSearch] = useState("");
-  const [cart, setCart] = useState<readonly CartSelection[]>([]);
+  const [cartItems, setCartItems] = useState<readonly CartItem[]>([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const cartSummary = getCartSummary(cartItems);
 
   // Data untuk Hero (mengikuti tab Men/Women/Kids & kolom search)
   const heroProducts = selectCatalogProducts(products, {
@@ -58,13 +70,26 @@ export function StorefrontClient({
     ...selectCatalogProducts(products, { shoeType: "mules" }),
   ];
 
-  // Data untuk Styles under $120 — memakai filter harga efektif setelah diskon dari Unit 1!
+  // Data untuk Styles under $120 — memakai filter harga efektif setelah diskon dari Unit 1
   const under120Products = selectCatalogProducts(products, {
     maxPriceCents: 12000,
   });
 
-  function handleAddToCart(selection: CartSelection) {
-    setCart((prev) => [...prev, selection]);
+  function handleAddToCart(input: AddToCartInput) {
+    setCartItems((prev) => addItemToCart(prev, input));
+    setIsCartOpen(true);
+  }
+
+  function handleUpdateCartQuantity(lineKey: string, nextQuantity: number) {
+    setCartItems((prev) => updateCartItemQuantity(prev, lineKey, nextQuantity));
+  }
+
+  function handleRemoveCartItem(lineKey: string) {
+    setCartItems((prev) => removeItemFromCart(prev, lineKey));
+  }
+
+  function handleClearCart() {
+    setCartItems([]);
   }
 
   function handleSelectCategoryAndScroll(category: ProductCategory) {
@@ -91,7 +116,8 @@ export function StorefrontClient({
         onCategoryChange={setActiveCategory}
         search={search}
         onSearchChange={setSearch}
-        cartCount={cart.length}
+        cartCount={cartSummary.totalItems}
+        onOpenCart={() => setIsCartOpen(true)}
       />
 
       <main>
@@ -99,19 +125,6 @@ export function StorefrontClient({
           products={heroProducts}
           onAddToCart={handleAddToCart}
         />
-
-        {/* Feedback sementara untuk memverifikasi tombol Add to Cart */}
-        {cart.length > 0 && (
-          <div className="site-container pb-8">
-            <div className="rounded-2xl border border-line bg-surface-subtle p-4 text-xs text-ink-muted">
-              Terakhir ditambahkan ke keranjang:{" "}
-              <strong className="text-ink">
-                {cart[cart.length - 1].productName}
-              </strong>{" "}
-              ({cart[cart.length - 1].colorName}, {cart[cart.length - 1].size})
-            </div>
-          </div>
-        )}
 
         {/* Sub-Unit 2B.1: Reusable Carousels (New In & In High Demand) */}
         <ProductCarouselSection
@@ -132,7 +145,7 @@ export function StorefrontClient({
           onSelectProduct={handleSelectFromCarousel}
         />
 
-        {/* Sub-Unit 2B.2: KPI Spotlight Banner (Otomatis memilih produk demandScore tertinggi yang tersedia) */}
+        {/* Sub-Unit 2B.2: KPI Spotlight Banner */}
         {spotlightProduct && (
           <PopularSpotlightBanner
             product={spotlightProduct}
@@ -147,7 +160,7 @@ export function StorefrontClient({
           onSelectCategory={handleSelectCategoryAndScroll}
         />
 
-        {/* Sub-Unit 2B.4: Everyday Slides Carousel + Panel Testimoni Bintang */}
+        {/* Sub-Unit 2B.4: Everyday Slides + Perfect Fit Reviews */}
         <ProductCarouselSection
           id="everyday-slides"
           title="Everyday Slides"
@@ -177,6 +190,16 @@ export function StorefrontClient({
       </main>
 
       <Footer />
+
+      {/* Unit 2C: Slide-Over Cart Drawer */}
+      <CartDrawer
+        isOpen={isCartOpen}
+        items={cartItems}
+        onClose={() => setIsCartOpen(false)}
+        onUpdateQuantity={handleUpdateCartQuantity}
+        onRemoveItem={handleRemoveCartItem}
+        onClearCart={handleClearCart}
+      />
     </div>
   );
 }

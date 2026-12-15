@@ -17,6 +17,7 @@ interface NavbarProps {
   readonly search: string;
   readonly onSearchChange: (value: string) => void;
   readonly cartCount: number;
+  readonly onOpenCart: () => void;
 }
 
 export function Navbar({
@@ -25,6 +26,7 @@ export function Navbar({
   search,
   onSearchChange,
   cartCount,
+  onOpenCart,
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-md">
@@ -85,15 +87,17 @@ export function Navbar({
 
           <ThemeToggle />
 
-          <div
-            aria-label={`Cart items: ${cartCount}`}
-            className="relative inline-flex items-center justify-center p-1.5 text-ink"
+          <button
+            type="button"
+            onClick={onOpenCart}
+            aria-label={`Open shopping bag (${cartCount} items)`}
+            className="relative inline-flex items-center justify-center p-1.5 text-ink transition-transform duration-200 hover:scale-110 active:scale-95 cursor-pointer"
           >
             <ShoppingBag className="h-6 w-6 stroke-[1.85]" />
             <span className="absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
               {cartCount}
             </span>
-          </div>
+          </button>
         </div>
       </div>
     </header>
