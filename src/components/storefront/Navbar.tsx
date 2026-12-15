@@ -28,7 +28,7 @@ export function Navbar({
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+      <div className="site-container flex flex-wrap items-center justify-between gap-4 py-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
           <Image

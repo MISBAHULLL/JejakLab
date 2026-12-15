@@ -253,7 +253,7 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
 
   if (!activeProduct) {
     return (
-      <section className="mx-auto max-w-7xl px-6 py-24 text-center">
+      <section className="site-container py-24 text-center">
         <p className="text-sm uppercase tracking-[0.2em] text-ink-muted">
           Tidak ada produk yang cocok dengan pencarianmu.
         </p>
@@ -291,7 +291,7 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
 
   return (
     <section ref={sectionRef} className="relative overflow-hidden bg-surface">
-      <div className="mx-auto max-w-7xl px-6 pt-8 pb-12 lg:pt-10">
+      <div className="site-container pt-8 pb-12 lg:pt-10">
         {/* Judul Produk Utama dengan Editorial Masked Reveal */}
         <div className="text-center">
           <p className="hero-mask-reveal text-xs font-medium tracking-[0.22em] uppercase text-ink-muted">
@@ -444,7 +444,7 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
           {/* Layer Independen: 3D Pelari (tidak ikut mengubah ukuran/posisi kartu) */}
           <div
             ref={runnerRef}
-            className="pointer-events-none relative mx-auto mb-6 flex justify-center lg:absolute lg:-bottom-6 lg:-left-8 lg:z-20 lg:mb-0 lg:block"
+            className="pointer-events-none relative mx-auto mb-6 flex justify-center lg:absolute lg:-bottom-6 lg:left-0 lg:z-20 lg:mb-0 lg:block"
           >
             <Image
               src="/images/hero/3d_pelari.png"
@@ -457,7 +457,7 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
           </div>
 
           {/* Flow Terpisah & Stabil: Indikator Slide + 4 Kartu Pastel */}
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-end lg:pl-[290px]">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:pl-[340px]">
             <div className="w-36 shrink-0 pb-2 lg:pb-8">
               <p className="text-sm font-bold text-ink">
                 {String(safeIndex + 1).padStart(2, "0")}

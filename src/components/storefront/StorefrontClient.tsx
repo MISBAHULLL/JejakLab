@@ -5,6 +5,7 @@ import { selectCatalogProducts } from "@/domain/catalog/catalogService";
 import type { Product, ProductCategory } from "@/domain/catalog/types";
 import { type CartSelection, HeroShowcase } from "./HeroShowcase";
 import { Navbar } from "./Navbar";
+import { ProductCarouselSection } from "./ProductCarouselSection";
 
 interface StorefrontClientProps {
   readonly products: readonly Product[];
@@ -15,13 +16,28 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<readonly CartSelection[]>([]);
 
-  const visibleProducts = selectCatalogProducts(products, {
+  // Data untuk Hero (mengikuti tab Men/Women/Kids & kolom search)
+  const heroProducts = selectCatalogProducts(products, {
     category: activeCategory,
     search,
   });
 
+  // Data untuk Section Carousel Zellerfeld di bawah Hero (Sub-Unit 2B.1)
+  const newInProducts = selectCatalogProducts(products, {
+    collection: "new-in",
+  });
+  const highDemandProducts = selectCatalogProducts(products, {
+    collection: "in-high-demand",
+  });
+
   function handleAddToCart(selection: CartSelection) {
     setCart((prev) => [...prev, selection]);
+  }
+
+  function handleSelectFromCarousel(product: Product) {
+    setActiveCategory(product.category);
+    setSearch("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
@@ -36,13 +52,13 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
 
       <main>
         <HeroShowcase
-          products={visibleProducts}
+          products={heroProducts}
           onAddToCart={handleAddToCart}
         />
 
-        {/* Feedback sementara untuk memverifikasi tombol Add to Cart di Unit 2A */}
+        {/* Feedback sementara untuk memverifikasi tombol Add to Cart */}
         {cart.length > 0 && (
-          <div className="mx-auto max-w-7xl px-6 pb-10">
+          <div className="site-container pb-8">
             <div className="rounded-2xl border border-line bg-surface-subtle p-4 text-xs text-ink-muted">
               Terakhir ditambahkan ke keranjang:{" "}
               <strong className="text-ink">
@@ -52,6 +68,25 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
             </div>
           </div>
         )}
+
+        {/* Sub-Unit 2B.1: Reusable Carousels (New In & In High Demand) */}
+        <ProductCarouselSection
+          id="new-in"
+          title="New In"
+          subtitle="Fresh 3D Printed Drops"
+          products={newInProducts}
+          variant="studio"
+          onSelectProduct={handleSelectFromCarousel}
+        />
+
+        <ProductCarouselSection
+          id="in-high-demand"
+          title="In High Demand"
+          subtitle="Most Wanted Silhouettes"
+          products={highDemandProducts}
+          variant="editorial"
+          onSelectProduct={handleSelectFromCarousel}
+        />
       </main>
     </div>
   );
