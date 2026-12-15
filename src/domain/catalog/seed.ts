@@ -476,6 +476,7 @@ export const SHORTS_SEED: readonly ShortReel[] = [
     title: "Velvet Wave Mule — Studio Spin",
     creatorName: "Nara Form",
     posterUrl: "/images/products/velvet-wave-mule.png",
+    videoUrl: "/images/videos/wave.mp4",
   },
   {
     id: "sh-04",

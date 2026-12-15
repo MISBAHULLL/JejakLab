@@ -9,22 +9,26 @@ import type {
   CustomerReview,
   Product,
   ProductCategory,
+  ShortReel,
 } from "@/domain/catalog/types";
 import { type CartSelection, HeroShowcase } from "./HeroShowcase";
 import { Navbar } from "./Navbar";
 import { PopularSpotlightBanner } from "./PopularSpotlightBanner";
 import { ProductCarouselSection } from "./ProductCarouselSection";
+import { ShortsShowcaseSection } from "./ShortsShowcaseSection";
 import { TestimonialsSection } from "./TestimonialsSection";
 import { TopCategoryLeaderboard } from "./TopCategoryLeaderboard";
 
 interface StorefrontClientProps {
   readonly products: readonly Product[];
   readonly reviews: readonly CustomerReview[];
+  readonly shorts: readonly ShortReel[];
 }
 
 export function StorefrontClient({
   products,
   reviews,
+  shorts,
 }: StorefrontClientProps) {
   const [activeCategory, setActiveCategory] = useState<ProductCategory>("men");
   const [search, setSearch] = useState("");
@@ -65,6 +69,13 @@ export function StorefrontClient({
 
   function handleSelectFromCarousel(product: Product) {
     handleSelectCategoryAndScroll(product.category);
+  }
+
+  function handleSelectProductById(productId: string) {
+    const matched = products.find((p) => p.id === productId);
+    if (matched) {
+      handleSelectCategoryAndScroll(matched.category);
+    }
   }
 
   return (
@@ -141,6 +152,12 @@ export function StorefrontClient({
         />
 
         <TestimonialsSection reviews={reviews} />
+
+        {/* Sub-Unit 2B.5: Jejak Shorts (4 kartu video vertikal 9:16) */}
+        <ShortsShowcaseSection
+          shorts={shorts}
+          onSelectProductId={handleSelectProductById}
+        />
       </main>
     </div>
   );
