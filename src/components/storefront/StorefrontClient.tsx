@@ -26,6 +26,7 @@ import { Navbar } from "./Navbar";
 import { PopularSpotlightBanner } from "./PopularSpotlightBanner";
 import { ProductCarouselSection } from "./ProductCarouselSection";
 import { ShortsShowcaseSection } from "./ShortsShowcaseSection";
+import { SidebarMenu } from "./SidebarMenu";
 import { TestimonialsSection } from "./TestimonialsSection";
 import { TopCategoryLeaderboard } from "./TopCategoryLeaderboard";
 
@@ -44,6 +45,7 @@ export function StorefrontClient({
   const [search, setSearch] = useState("");
   const [cartItems, setCartItems] = useState<readonly CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const cartSummary = getCartSummary(cartItems);
 
@@ -118,6 +120,7 @@ export function StorefrontClient({
         onSearchChange={setSearch}
         cartCount={cartSummary.totalItems}
         onOpenCart={() => setIsCartOpen(true)}
+        onOpenMenu={() => setIsMenuOpen(true)}
       />
 
       <main>
@@ -199,6 +202,15 @@ export function StorefrontClient({
         onUpdateQuantity={handleUpdateCartQuantity}
         onRemoveItem={handleRemoveCartItem}
         onClearCart={handleClearCart}
+      />
+
+      {/* Unit 2D: Slide-Over Mega Menu (Sidebar Extended) */}
+      <SidebarMenu
+        isOpen={isMenuOpen}
+        products={products}
+        onClose={() => setIsMenuOpen(false)}
+        onSelectCategory={handleSelectCategoryAndScroll}
+        onSelectProduct={handleSelectFromCarousel}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, ShoppingBag } from "lucide-react";
+import { Menu, Search, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import type { ProductCategory } from "@/domain/catalog/types";
 import { ThemeToggle } from "./ThemeToggle";
@@ -18,6 +18,7 @@ interface NavbarProps {
   readonly onSearchChange: (value: string) => void;
   readonly cartCount: number;
   readonly onOpenCart: () => void;
+  readonly onOpenMenu: () => void;
 }
 
 export function Navbar({
@@ -27,12 +28,22 @@ export function Navbar({
   onSearchChange,
   cartCount,
   onOpenCart,
+  onOpenMenu,
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-md">
       <div className="site-container flex flex-wrap items-center justify-between gap-4 py-4">
-        {/* Brand */}
+        {/* Menu Trigger + Brand */}
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            aria-label="Open catalog menu"
+            className="inline-flex items-center justify-center bg-transparent p-1.5 text-ink transition-transform duration-200 hover:scale-110 active:scale-95 cursor-pointer"
+          >
+            <Menu className="h-6 w-6 stroke-[1.85]" />
+          </button>
+
           <Image
             src="/images/hero/Icon.png"
             alt="JejakLab icon"
