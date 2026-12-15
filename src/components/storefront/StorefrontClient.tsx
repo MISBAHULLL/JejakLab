@@ -10,6 +10,7 @@ import { type CartSelection, HeroShowcase } from "./HeroShowcase";
 import { Navbar } from "./Navbar";
 import { PopularSpotlightBanner } from "./PopularSpotlightBanner";
 import { ProductCarouselSection } from "./ProductCarouselSection";
+import { TopCategoryLeaderboard } from "./TopCategoryLeaderboard";
 
 interface StorefrontClientProps {
   readonly products: readonly Product[];
@@ -41,10 +42,14 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
     setCart((prev) => [...prev, selection]);
   }
 
-  function handleSelectFromCarousel(product: Product) {
-    setActiveCategory(product.category);
+  function handleSelectCategoryAndScroll(category: ProductCategory) {
+    setActiveCategory(category);
     setSearch("");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleSelectFromCarousel(product: Product) {
+    handleSelectCategoryAndScroll(product.category);
   }
 
   return (
@@ -102,6 +107,13 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
             onShopNow={handleSelectFromCarousel}
           />
         )}
+
+        {/* Sub-Unit 2B.3: Leaderboard 3 Kolom (Top Men | Top Women | Top Kids) */}
+        <TopCategoryLeaderboard
+          products={products}
+          onSelectProduct={handleSelectFromCarousel}
+          onSelectCategory={handleSelectCategoryAndScroll}
+        />
       </main>
     </div>
   );
