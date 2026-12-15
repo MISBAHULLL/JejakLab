@@ -15,7 +15,9 @@ interface ProductCarouselSectionProps {
 }
 
 const SCROLL_STEP_PX = 380;
-const CLONE_SETS = [0, 1, 2] as const;
+// 5 clone set (index 0..4, mulai di tengah index 2) menjamin ruang geser kiri & kanan
+// selalu cukup bahkan di monitor lebar (1920px+) meski produknya hanya 3-4 item.
+const CLONE_SETS = [0, 1, 2, 3, 4] as const;
 const DRAG_THRESHOLD_PX = 6;
 
 export function ProductCarouselSection({
@@ -28,6 +30,8 @@ export function ProductCarouselSection({
 }: ProductCarouselSectionProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const setRef = useRef<HTMLDivElement>(null);
+  const isButtonScrollingRef = useRef(false);
+  const scrollTimerRef = useRef<number | null>(null);
   const dragStateRef = useRef({
     isDragging: false,
     didDrag: false,
@@ -35,23 +39,27 @@ export function ProductCarouselSection({
     startScrollLeft: 0,
   });
 
-  // Tahap 1: Saat pertama kali tampil, posisikan scroll tepat di awal Set Tengah (#1)
-  // agar kartu dari Set Kiri (#0) sudah langsung mengintip di tepi kiri (seperti Zellerfeld)
+  // Posisikan scroll awal di Set Tengah (#2) dikurangi 48px agar tepi kiri langsung mengintip
   useEffect(() => {
     const container = trackRef.current;
     const singleSet = setRef.current;
     if (!container || !singleSet || products.length === 0) return;
 
-    // Sedikit offset (-48px) agar tepi kartu kiri terlihat mengintip di balik efek shadow+blur
-    container.scrollLeft = Math.max(0, singleSet.offsetWidth - 48);
+    const setWidth = singleSet.offsetWidth;
+    container.scrollLeft = Math.max(0, setWidth * 2 - 48);
+
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
   }, [products.length]);
 
   if (products.length === 0) {
     return null;
   }
 
-  // Tahap 2: Seamless Infinite Loop — pindahkan scroll diam-diam saat melewati batas Set #0 atau Set #2
-  function handleInfiniteBoundary() {
+  function recenterIfNearEdge() {
     const container = trackRef.current;
     const singleSet = setRef.current;
     if (!container || !singleSet) return;
@@ -59,27 +67,55 @@ export function ProductCarouselSection({
     const setWidth = singleSet.offsetWidth;
     if (setWidth === 0) return;
 
-    if (container.scrollLeft < setWidth * 0.4) {
-      container.scrollLeft += setWidth;
-    } else if (container.scrollLeft > setWidth * 1.6) {
-      container.scrollLeft -= setWidth;
+    if (container.scrollLeft < setWidth) {
+      container.scrollLeft += setWidth * 2;
+    } else if (container.scrollLeft > setWidth * 3) {
+      container.scrollLeft -= setWidth * 2;
     }
   }
 
-  function handleScroll(direction: "prev" | "next") {
+  // Jangan teleport di tengah animasi smooth tombol; tunggu sampai scroll berhenti/manual
+  function handleScrollEvent() {
+    if (isButtonScrollingRef.current) return;
+    recenterIfNearEdge();
+  }
+
+  function handleScrollButton(direction: "prev" | "next") {
     const container = trackRef.current;
-    if (!container) return;
+    const singleSet = setRef.current;
+    if (!container || !singleSet) return;
+
+    const setWidth = singleSet.offsetWidth;
+    if (setWidth === 0) return;
+
+    // 1. Geser diam-diam SEBELUM animasi smooth dimulai agar animasi tidak pernah terpotong
+    if (direction === "prev" && container.scrollLeft < setWidth * 1.4) {
+      container.scrollLeft += setWidth * 2;
+    } else if (direction === "next" && container.scrollLeft > setWidth * 2.6) {
+      container.scrollLeft -= setWidth * 2;
+    }
+
+    // 2. Tandai sedang animasi tombol agar onScroll tidak menginterupsi smooth scroll
+    isButtonScrollingRef.current = true;
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current);
+    }
 
     const offset = direction === "next" ? SCROLL_STEP_PX : -SCROLL_STEP_PX;
     container.scrollBy({ left: offset, behavior: "smooth" });
+
+    scrollTimerRef.current = window.setTimeout(() => {
+      isButtonScrollingRef.current = false;
+      recenterIfNearEdge();
+    }, 450);
   }
 
-  // Tahap 3: Mouse click-and-drag horizontal (tetap membedakan klik kartu vs geser)
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === "touch") return;
     const container = trackRef.current;
     if (!container) return;
 
+    isButtonScrollingRef.current = false;
     dragStateRef.current = {
       isDragging: true,
       didDrag: false,
@@ -106,7 +142,6 @@ export function ProductCarouselSection({
   }
 
   function handleCardSelect(product: Product) {
-    // Jika baru selesai drag, batalkan klik kartu agar tidak salah buka produk
     if (dragStateRef.current.didDrag) {
       dragStateRef.current.didDrag = false;
       return;
@@ -116,7 +151,6 @@ export function ProductCarouselSection({
 
   return (
     <section id={id} className="w-full border-t border-line bg-surface py-12">
-      {/* Header sejajar tepi konten */}
       <div className="mb-4 px-6 lg:px-14">
         {subtitle && (
           <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-ink-muted">
@@ -128,9 +162,8 @@ export function ProductCarouselSection({
         </h2>
       </div>
 
-      {/* Full-Bleed Infinite Carousel + Edge Fade Shadow + Progressive Blur */}
       <div className="relative w-full">
-        {/* Tepi Kiri: Progressive Backdrop Blur + Gradient Shadow */}
+        {/* Tepi Kiri: Progressive Blur + Gradient Shadow */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 sm:w-32"
@@ -146,7 +179,7 @@ export function ProductCarouselSection({
           <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/80 to-transparent" />
         </div>
 
-        {/* Tepi Kanan: Progressive Backdrop Blur + Gradient Shadow */}
+        {/* Tepi Kanan: Progressive Blur + Gradient Shadow */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 sm:w-32"
@@ -162,10 +195,10 @@ export function ProductCarouselSection({
           <div className="absolute inset-0 bg-gradient-to-l from-surface via-surface/80 to-transparent" />
         </div>
 
-        {/* Tombol Prev/Next melayang di tengah tepi kiri & kanan */}
+        {/* Tombol Prev/Next */}
         <button
           type="button"
-          onClick={() => handleScroll("prev")}
+          onClick={() => handleScrollButton("prev")}
           aria-label={`Scroll ${title} left`}
           className="absolute top-1/2 left-3 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-surface/85 text-ink shadow-md backdrop-blur-md transition-all hover:border-ink hover:bg-surface sm:left-5 cursor-pointer"
         >
@@ -174,17 +207,17 @@ export function ProductCarouselSection({
 
         <button
           type="button"
-          onClick={() => handleScroll("next")}
+          onClick={() => handleScrollButton("next")}
           aria-label={`Scroll ${title} right`}
           className="absolute top-1/2 right-3 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-surface/85 text-ink shadow-md backdrop-blur-md transition-all hover:border-ink hover:bg-surface sm:right-5 cursor-pointer"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
 
-        {/* Track Infinite Loop: py-4 mencegah tepi atas/bawah kartu terpotong saat hover */}
+        {/* Track Infinite Loop 5-Set */}
         <div
           ref={trackRef}
-          onScroll={handleInfiniteBoundary}
+          onScroll={handleScrollEvent}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}

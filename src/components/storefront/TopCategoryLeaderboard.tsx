@@ -54,15 +54,15 @@ function RankCard({ product, rank, onSelect }: RankCardProps) {
       onClick={() => onSelect?.(product)}
       className={`group relative flex w-full flex-col justify-between overflow-hidden rounded-xl border text-left transition-all duration-300 cursor-pointer ${
         isFirst
-          ? "min-h-[300px] border-ink/25 bg-surface shadow-sm hover:-translate-y-0.5 hover:border-ink sm:min-h-[330px] dark:border-white/20 dark:bg-white dark:text-neutral-950"
-          : "min-h-[122px] border-line bg-surface-subtle hover:-translate-y-0.5 hover:border-ink/40"
+          ? "min-h-[320px] border-line bg-surface-muted hover:-translate-y-0.5 hover:border-ink/40 sm:min-h-[350px] dark:bg-neutral-800/90"
+          : "min-h-[168px] border-line bg-surface-subtle hover:-translate-y-0.5 hover:border-ink/40 sm:min-h-[180px]"
       }`}
     >
       {/* Badge Nomor Ranking (1, 2, 3, 4, 5) di pojok kiri atas */}
       <span
         className={`absolute top-3 left-3 z-10 inline-flex h-6 min-w-8 items-center justify-center rounded-md border px-2 text-xs font-bold ${
           isFirst
-            ? "border-neutral-300 bg-white/90 text-neutral-950"
+            ? "border-ink/20 bg-surface text-ink"
             : "border-line bg-surface text-ink"
         }`}
       >
@@ -71,13 +71,7 @@ function RankCard({ product, rank, onSelect }: RankCardProps) {
 
       {/* Badge Sold Out kecil jika stok habis */}
       {product.soldOut && (
-        <span
-          className={`absolute top-3 right-3 z-10 rounded px-2 py-0.5 text-[9px] font-bold tracking-[0.14em] uppercase ${
-            isFirst
-              ? "bg-neutral-950 text-white"
-              : "border border-line bg-surface text-ink-muted"
-          }`}
-        >
+        <span className="absolute top-3 right-3 z-10 rounded border border-line bg-surface px-2 py-0.5 text-[9px] font-bold tracking-[0.14em] uppercase text-ink-muted">
           Sold Out
         </span>
       )}
@@ -85,45 +79,31 @@ function RankCard({ product, rank, onSelect }: RankCardProps) {
       {/* Visual Sepatu */}
       <div
         className={`flex flex-1 items-center justify-center px-6 ${
-          isFirst ? "pt-12 pb-6" : "pt-5 pb-2"
+          isFirst ? "pt-12 pb-6" : "pt-8 pb-3"
         }`}
       >
         <Image
           src={product.imageUrl}
           alt={product.name}
-          width={isFirst ? 360 : 200}
-          height={isFirst ? 200 : 110}
+          width={isFirst ? 360 : 260}
+          height={isFirst ? 200 : 145}
           className={`w-full object-contain drop-shadow-[0_14px_16px_rgba(0,0,0,0.16)] transition-transform duration-300 group-hover:scale-105 ${
-            isFirst ? "h-40 sm:h-48" : "h-16 sm:h-20"
+            isFirst ? "h-44 sm:h-52" : "h-24 sm:h-28"
           } ${product.soldOut ? "opacity-65 grayscale-[0.25]" : ""}`}
         />
       </div>
 
       {/* Footer Info: Creator + Nama + Colorway Dots + Harga */}
-      <div className="flex items-end justify-between gap-3 px-3.5 pb-3">
+      <div className="flex items-end justify-between gap-3 px-4 pb-3.5">
         <div className="flex min-w-0 items-center gap-2">
-          <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border text-[9px] font-bold ${
-              isFirst
-                ? "border-neutral-300 bg-neutral-950 text-white"
-                : "border-line bg-surface text-ink"
-            }`}
-          >
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-line bg-surface text-[9px] font-bold text-ink">
             {getCreatorInitials(product.creatorName)}
           </span>
           <div className="min-w-0">
-            <p
-              className={`truncate text-xs font-bold ${
-                isFirst ? "text-neutral-950" : "text-ink"
-              }`}
-            >
+            <p className="truncate text-xs font-bold text-ink">
               {product.name}
             </p>
-            <p
-              className={`truncate text-[10px] tracking-[0.1em] uppercase ${
-                isFirst ? "text-neutral-500" : "text-ink-muted"
-              }`}
-            >
+            <p className="truncate text-[10px] tracking-[0.1em] uppercase text-ink-muted">
               {product.creatorName}
             </p>
           </div>
@@ -135,15 +115,11 @@ function RankCard({ product, rank, onSelect }: RankCardProps) {
               <span
                 key={colorway.name}
                 style={{ backgroundColor: colorway.hex }}
-                className="h-1.5 w-1.5 rounded-full border border-neutral-300"
+                className="h-1.5 w-1.5 rounded-full border border-line"
               />
             ))}
           </div>
-          <p
-            className={`text-xs font-bold ${
-              isFirst ? "text-neutral-950" : "text-ink"
-            }`}
-          >
+          <p className="text-xs font-bold text-ink">
             {formatUsdFromCents(effectivePrice)}
           </p>
         </div>

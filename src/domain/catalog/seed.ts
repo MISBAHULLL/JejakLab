@@ -404,7 +404,7 @@ export const REVIEWS_SEED: readonly CustomerReview[] = [
     id: "rev-01",
     authorName: "Asad Yuusuf",
     rating: 5,
-    comment: "Great shoes, fit perfectly.",
+    comment: "Great shoes, fit perfectly right out of the box.",
     source: "via Google",
     productId: "jkl-001",
   },
@@ -421,7 +421,7 @@ export const REVIEWS_SEED: readonly CustomerReview[] = [
     id: "rev-03",
     authorName: "Tony Amado",
     rating: 5,
-    comment: "Can't believe how amazing and comfy these printed shoes are!",
+    comment: "Can't believe how amazing and comfy these 3D printed shoes are!",
     source: "via Google",
     productId: "jkl-004",
   },
@@ -429,9 +429,27 @@ export const REVIEWS_SEED: readonly CustomerReview[] = [
     id: "rev-04",
     authorName: "Christian Werle",
     rating: 5,
-    comment: "Great shoes, quick service, will order again.",
+    comment: "Great shoes, quick service, will definitely order again.",
     source: "via Google",
     productId: "jkl-005",
+  },
+  {
+    id: "rev-05",
+    authorName: "Nadia Pratama",
+    rating: 5,
+    comment:
+      "Super breathable lattice sole and zero break-in pain. My favorite everyday slip-on.",
+    source: "via Google",
+    productId: "jkl-011",
+  },
+  {
+    id: "rev-06",
+    authorName: "Raka Mahendra",
+    rating: 4,
+    comment:
+      "Futuristic look and washable material—super practical for daily city walks.",
+    source: "via Google",
+    productId: "jkl-002",
   },
 ];
 

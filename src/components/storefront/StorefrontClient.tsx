@@ -5,18 +5,27 @@ import {
   getMostPopularSpotlight,
   selectCatalogProducts,
 } from "@/domain/catalog/catalogService";
-import type { Product, ProductCategory } from "@/domain/catalog/types";
+import type {
+  CustomerReview,
+  Product,
+  ProductCategory,
+} from "@/domain/catalog/types";
 import { type CartSelection, HeroShowcase } from "./HeroShowcase";
 import { Navbar } from "./Navbar";
 import { PopularSpotlightBanner } from "./PopularSpotlightBanner";
 import { ProductCarouselSection } from "./ProductCarouselSection";
+import { TestimonialsSection } from "./TestimonialsSection";
 import { TopCategoryLeaderboard } from "./TopCategoryLeaderboard";
 
 interface StorefrontClientProps {
   readonly products: readonly Product[];
+  readonly reviews: readonly CustomerReview[];
 }
 
-export function StorefrontClient({ products }: StorefrontClientProps) {
+export function StorefrontClient({
+  products,
+  reviews,
+}: StorefrontClientProps) {
   const [activeCategory, setActiveCategory] = useState<ProductCategory>("men");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<readonly CartSelection[]>([]);
@@ -37,6 +46,12 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
 
   // Data untuk KPI Spotlight Banner Paling Populer (Sub-Unit 2B.2)
   const spotlightProduct = getMostPopularSpotlight(products);
+
+  // Data untuk Everyday Slides & Slip-Ons (Sub-Unit 2B.4)
+  const everydaySlides = [
+    ...selectCatalogProducts(products, { shoeType: "slides" }),
+    ...selectCatalogProducts(products, { shoeType: "mules" }),
+  ];
 
   function handleAddToCart(selection: CartSelection) {
     setCart((prev) => [...prev, selection]);
@@ -114,6 +129,18 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
           onSelectProduct={handleSelectFromCarousel}
           onSelectCategory={handleSelectCategoryAndScroll}
         />
+
+        {/* Sub-Unit 2B.4: Everyday Slides Carousel + Panel Testimoni Bintang */}
+        <ProductCarouselSection
+          id="everyday-slides"
+          title="Everyday Slides"
+          subtitle="Easy Slip-On Comfort"
+          products={everydaySlides}
+          variant="studio"
+          onSelectProduct={handleSelectFromCarousel}
+        />
+
+        <TestimonialsSection reviews={reviews} />
       </main>
     </div>
   );
