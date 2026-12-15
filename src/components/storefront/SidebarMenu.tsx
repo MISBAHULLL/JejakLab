@@ -424,7 +424,7 @@ export function SidebarMenu({
                     handlePickProduct(previewProducts[0]);
                   }
                 }}
-                className="inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.14em] uppercase text-[#ff5226] hover:opacity-80 cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.14em] uppercase text-accent hover:opacity-80 cursor-pointer"
               >
                 <span>All {previewTarget.label}</span>
                 <ArrowRight className="h-3.5 w-3.5" />

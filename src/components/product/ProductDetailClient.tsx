@@ -294,7 +294,7 @@ export function ProductDetailClient({
               className="relative inline-flex items-center justify-center p-1.5 text-ink transition-transform duration-200 hover:scale-110 cursor-pointer"
             >
               <ShoppingBag className="h-6 w-6 stroke-[1.85]" />
-              <span className="absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+              <span className="absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-ink">
                 {cartSummary.totalItems}
               </span>
             </button>
@@ -557,7 +557,7 @@ export function ProductDetailClient({
                         title={slide.label}
                         className={`relative flex h-14 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-surface/90 p-1.5 shadow-sm backdrop-blur-md transition-all cursor-pointer ${
                           isActive
-                            ? "border-[#ff5226] ring-1 ring-[#ff5226]"
+                            ? "border-accent ring-1 ring-accent"
                             : "border-line opacity-80 hover:border-ink hover:opacity-100"
                         }`}
                       >
@@ -713,7 +713,7 @@ export function ProductDetailClient({
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
                         key={n}
-                        className="h-3.5 w-3.5 fill-[#ff5226] text-[#ff5226]"
+                        className="h-3.5 w-3.5 fill-accent text-accent"
                       />
                     ))}
                   </div>
@@ -725,7 +725,7 @@ export function ProductDetailClient({
 
                 <Link
                   href="/#testimonials"
-                  className="text-[10px] font-bold tracking-[0.14em] uppercase text-[#ff5226] hover:underline"
+                  className="text-[10px] font-bold tracking-[0.14em] uppercase text-accent hover:underline"
                 >
                   Read Reviews
                 </Link>
@@ -773,7 +773,7 @@ export function ProductDetailClient({
               {/* JejakLab 3-Step Fit Promise */}
               <div className="rounded-2xl border border-line bg-surface p-5">
                 <div className="flex items-center gap-2 text-xs font-bold text-ink">
-                  <ShieldCheck className="h-4 w-4 text-[#ff5226]" />
+                  <ShieldCheck className="h-4 w-4 text-accent" />
                   <span>JejakLab Perfect Fit Promise</span>
                 </div>
                 <ol className="mt-3 space-y-2 text-[11px] leading-relaxed text-ink-muted">
@@ -810,7 +810,7 @@ export function ProductDetailClient({
               </h2>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1 text-xs font-bold tracking-[0.14em] uppercase text-[#ff5226] hover:opacity-80"
+                className="inline-flex items-center gap-1 text-xs font-bold tracking-[0.14em] uppercase text-accent hover:opacity-80"
               >
                 <span>Explore All</span>
                 <ArrowRight className="h-3.5 w-3.5" />

@@ -169,7 +169,7 @@ export function TopCategoryLeaderboard({
                   <button
                     type="button"
                     onClick={() => onSelectCategory?.(column.category)}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-[#ff5226] transition-opacity hover:opacity-80 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-accent transition-opacity hover:opacity-80 cursor-pointer"
                   >
                     <span>{column.ctaLabel}</span>
                     <ArrowRight className="h-3.5 w-3.5" />

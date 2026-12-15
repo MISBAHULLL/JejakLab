@@ -49,7 +49,7 @@ export function TestimonialsSection({ reviews }: TestimonialsSectionProps) {
             </div>
 
             <div className="inline-flex items-center gap-2 rounded-md border border-neutral-900 bg-white px-3.5 py-2 text-[11px] font-bold tracking-[0.14em] uppercase text-neutral-950">
-              <Star className="h-3.5 w-3.5 fill-[#ff5226] text-[#ff5226]" />
+              <Star className="h-3.5 w-3.5 fill-accent text-accent" />
               <span>
                 {averageRating} / 5 · {reviews.length} Reviews
               </span>
@@ -96,7 +96,7 @@ export function TestimonialsSection({ reviews }: TestimonialsSectionProps) {
                             key={slot}
                             className={`h-3.5 w-3.5 ${
                               isFilled
-                                ? "fill-[#ff5226] text-[#ff5226]"
+                                ? "fill-accent text-accent"
                                 : "fill-neutral-200 text-neutral-200"
                             }`}
                           />

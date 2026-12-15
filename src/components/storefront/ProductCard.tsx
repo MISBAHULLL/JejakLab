@@ -69,7 +69,7 @@ export function ProductCard({
               Sold Out
             </span>
           ) : product.discountPercent ? (
-            <span className="rounded-md bg-accent px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-white">
+            <span className="rounded-md bg-accent px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-accent-ink">
               -{product.discountPercent}%
             </span>
           ) : null}
@@ -128,7 +128,7 @@ export function ProductCard({
             Sold Out
           </span>
         ) : product.discountPercent ? (
-          <span className="rounded-md bg-accent px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-white">
+          <span className="rounded-md bg-accent px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-accent-ink">
             -{product.discountPercent}%
           </span>
         ) : null}

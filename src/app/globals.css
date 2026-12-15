@@ -16,7 +16,9 @@
   --cta: #0d0d0d;
   --cta-hover: #262626;
   --cta-ink: #ffffff;
-  --accent: #e11d48;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-ink: #ffffff;
 
   /* Pastel Product Card Surfaces (Light) */
   --card-rose: #fbc5cc;
@@ -39,7 +41,9 @@
   --cta: #f5f5f5;
   --cta-hover: #d4d4d4;
   --cta-ink: #0a0a0a;
-  --accent: #fb7185;
+  --accent: #a855f7;
+  --accent-hover: #9333ea;
+  --accent-ink: #ffffff;
 
   /* Muted Product Card Surfaces (Dark) */
   --card-rose: #3b1d24;
@@ -62,6 +66,8 @@
   --color-cta-hover: var(--cta-hover);
   --color-cta-ink: var(--cta-ink);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
 
   --color-card-rose: var(--card-rose);
   --color-card-amber: var(--card-amber);

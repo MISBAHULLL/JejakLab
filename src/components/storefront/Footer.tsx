@@ -78,7 +78,7 @@ export function Footer() {
                       <li key={link.label}>
                         <a
                           href={link.href}
-                          className="text-[10px] font-bold tracking-[0.12em] uppercase text-white transition-colors hover:text-[#ff5226]"
+                          className="text-[10px] font-bold tracking-[0.12em] uppercase text-white transition-colors hover:text-accent"
                         >
                           {link.label}
                         </a>
@@ -97,7 +97,7 @@ export function Footer() {
                 href="#new-in"
                 className="group inline-flex items-center gap-3 rounded-xl border border-neutral-800 bg-[#141416] px-3.5 py-2.5 transition-colors hover:border-neutral-600"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1e1e21] text-[#ff5226]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1e1e21] text-accent">
                   <Footprints className="h-4 w-4 transition-transform group-hover:scale-110" />
                 </span>
                 <div className="pr-3">
@@ -115,7 +115,7 @@ export function Footer() {
                   <a
                     key={item.label}
                     href={item.href}
-                    className="text-[10px] font-bold tracking-[0.12em] uppercase text-white/90 transition-colors hover:text-[#ff5226]"
+                    className="text-[10px] font-bold tracking-[0.12em] uppercase text-white/90 transition-colors hover:text-accent"
                   >
                     {item.label}
                   </a>

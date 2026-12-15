@@ -83,7 +83,7 @@ export function PopularSpotlightBanner({
               <button
                 type="button"
                 onClick={() => onShopNow?.(product)}
-                className="inline-flex items-center gap-2 rounded-md bg-[#ff5226] px-6 py-3 text-xs font-bold tracking-[0.16em] uppercase text-neutral-950 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#ff653d] active:translate-y-0 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-md bg-accent px-6 py-3 text-xs font-bold tracking-[0.16em] uppercase text-accent-ink transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent-hover active:translate-y-0 cursor-pointer"
               >
                 <span>Shop Now</span>
                 <ArrowRight className="h-4 w-4" />
