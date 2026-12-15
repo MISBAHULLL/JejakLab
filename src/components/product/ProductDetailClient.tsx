@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   ShoppingBag,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -31,6 +32,20 @@ import {
 import type { Product } from "@/domain/catalog/types";
 
 type StageViewMode = "studio" | "editorial" | "motion" | "3d";
+
+const ProductViewer3D = dynamic(
+  () => import("./ProductViewer3D").then((mod) => mod.ProductViewer3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[420px] w-full items-center justify-center sm:h-[520px]">
+        <p className="text-xs font-semibold tracking-[0.18em] uppercase text-ink-muted">
+          Initializing 3D WebGL Engine...
+        </p>
+      </div>
+    ),
+  }
+);
 
 interface ProductDetailClientProps {
   readonly product: Product;
@@ -193,20 +208,12 @@ export function ProductDetailClient({
               )}
 
               {viewMode === "3d" && (
-                <div className="flex flex-col items-center justify-center px-6 text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-surface text-ink">
-                    <Box className="h-7 w-7" />
-                  </div>
-                  <p className="mt-4 text-sm font-bold text-ink">
-                    3D Interactive Viewer Ready Slot
-                  </p>
-                  <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-ink-muted">
-                    Slot ini disiapkan untuk Canvas Three.js / React Three Fiber
-                    (Sub-Unit 3B) yang bisa diputar 360° dan berganti warna
-                    material real-time sesuai swatch{" "}
-                    <strong className="text-ink">{activeColor.name}</strong>.
-                  </p>
-                </div>
+                <ProductViewer3D
+                  productName={product.name}
+                  colorHex={activeColor.hex}
+                  scale={previewScale}
+                  modelUrl={product.modelUrl}
+                />
               )}
             </div>
           </div>
