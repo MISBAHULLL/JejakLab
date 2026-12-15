@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getEffectivePriceCents,
   getMostPopularSpotlight,
+  getProductBySlug,
   getTopProductsByCategory,
   selectCatalogProducts,
 } from "../src/domain/catalog/catalogService";
@@ -128,5 +129,21 @@ describe("getMostPopularSpotlight", () => {
 
   it("returns undefined when no eligible product exists", () => {
     expect(getMostPopularSpotlight([])).toBeUndefined();
+  });
+});
+
+describe("getProductBySlug", () => {
+  it("finds a published product by slug (case-insensitive and trimmed)", () => {
+    const product = getProductBySlug(CATALOG_SEED, "  LATTICE-RUNNER-01 ");
+    expect(product?.id).toBe("jkl-001");
+  });
+
+  it("hides draft products so unpublished slugs return undefined", () => {
+    expect(getProductBySlug(CATALOG_SEED, "proto-zero-draft")).toBeUndefined();
+  });
+
+  it("returns undefined for unknown or empty slugs", () => {
+    expect(getProductBySlug(CATALOG_SEED, "does-not-exist")).toBeUndefined();
+    expect(getProductBySlug(CATALOG_SEED, "   ")).toBeUndefined();
   });
 });

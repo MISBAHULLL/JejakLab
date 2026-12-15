@@ -93,3 +93,24 @@ export function getMostPopularSpotlight(
 
   return eligible[0];
 }
+
+/**
+ * Mencari 1 produk publik berdasarkan slug URL (mis. "/products/lattice-runner-01").
+ * Produk berstatus "draft" atau "archived" sengaja disembunyikan (mengembalikan undefined)
+ * agar tidak bisa diakses langsung lewat tebakan URL.
+ */
+export function getProductBySlug(
+  products: readonly Product[],
+  slug: string
+): Product | undefined {
+  const normalizedSlug = slug.trim().toLowerCase();
+  if (!normalizedSlug) {
+    return undefined;
+  }
+
+  return products.find(
+    (product) =>
+      product.status === "published" &&
+      product.slug.toLowerCase() === normalizedSlug
+  );
+}

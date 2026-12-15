@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   type AddToCartInput,
@@ -41,6 +42,7 @@ export function StorefrontClient({
   reviews,
   shorts,
 }: StorefrontClientProps) {
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<ProductCategory>("men");
   const [search, setSearch] = useState("");
   const [cartItems, setCartItems] = useState<readonly CartItem[]>([]);
@@ -101,13 +103,13 @@ export function StorefrontClient({
   }
 
   function handleSelectFromCarousel(product: Product) {
-    handleSelectCategoryAndScroll(product.category);
+    router.push(`/products/${product.slug}`);
   }
 
   function handleSelectProductById(productId: string) {
     const matched = products.find((p) => p.id === productId);
     if (matched) {
-      handleSelectCategoryAndScroll(matched.category);
+      router.push(`/products/${matched.slug}`);
     }
   }
 
