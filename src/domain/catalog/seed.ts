@@ -93,6 +93,28 @@ export const CATALOG_SEED: readonly Product[] = [
     sizes: ["UK 7", "UK 8", "UK 9", "UK 10"],
     cardTone: "rose",
     imageUrl: "/images/products/lattice-runner-01.png",
+    gallery: [
+      {
+        label: "Lateral Side",
+        imageUrl: "/images/products/lattice-runner-01.png",
+      },
+      {
+        label: "Medial Side",
+        imageUrl: "/images/gallery/lattice-runner-01-medial.png",
+      },
+      {
+        label: "Top View",
+        imageUrl: "/images/gallery/lattice-runner-01-top.png",
+      },
+      {
+        label: "Outsole Bottom",
+        imageUrl: "/images/gallery/lattice-runner-01-bottom.png",
+      },
+      {
+        label: "Front Pair",
+        imageUrl: "/images/gallery/lattice-runner-01-front.png",
+      },
+    ],
     lifestyleImageUrl: "/images/lifestyle/lattice-runner-01.jpg",
     spotlightVideoUrl: "/images/videos/spotlight-lattice.mp4",
     modelUrl: "/models/lattice-runner-01.glb",
@@ -224,6 +246,24 @@ export const CATALOG_SEED: readonly Product[] = [
     sizes: ["UK 4", "UK 5", "UK 6", "UK 7"],
     cardTone: "blue",
     imageUrl: "/images/products/flux-shell-low.png",
+    gallery: [
+      {
+        label: "Lateral Side",
+        imageUrl: "/images/products/flux-shell-low.png",
+      },
+      {
+        label: "Top View",
+        imageUrl: "/images/gallery/flux-shell-low-top.png",
+      },
+      {
+        label: "Outsole Bottom",
+        imageUrl: "/images/gallery/flux-shell-low-bottom.png",
+      },
+      {
+        label: "Front Pair",
+        imageUrl: "/images/gallery/flux-shell-low-front.png",
+      },
+    ],
     modelUrl: "/models/flux-shell-low.glb",
     featured: true,
     releasedAt: "2026-12-03",
@@ -344,6 +384,24 @@ export const CATALOG_SEED: readonly Product[] = [
     sizes: ["UK 1", "UK 2", "UK 3"],
     cardTone: "blue",
     imageUrl: "/images/products/nano-pod-jr.png",
+    gallery: [
+      {
+        label: "Lateral Side",
+        imageUrl: "/images/products/nano-pod-jr.png",
+      },
+      {
+        label: "Top View",
+        imageUrl: "/images/gallery/nano-pod-jr-top.png",
+      },
+      {
+        label: "Outsole Bottom",
+        imageUrl: "/images/gallery/nano-pod-jr-bottom.png",
+      },
+      {
+        label: "Front Pair",
+        imageUrl: "/images/gallery/nano-pod-jr-front.png",
+      },
+    ],
     featured: true,
     releasedAt: "2026-12-04",
     status: "published",

@@ -3,19 +3,25 @@
 import {
   ArrowLeft,
   ArrowRight,
-  Box,
-  Check,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
   Layers,
-  Recycle,
+  Play,
   ShieldCheck,
   ShoppingBag,
+  Star,
+  Truck,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent,
+  useRef,
+  useState,
+} from "react";
 import { CartDrawer } from "@/components/storefront/CartDrawer";
-import { ShoeVisual } from "@/components/storefront/ShoeVisual";
 import { ThemeToggle } from "@/components/storefront/ThemeToggle";
 import {
   type CartItem,
@@ -31,21 +37,22 @@ import {
 } from "@/domain/catalog/format";
 import type { Product } from "@/domain/catalog/types";
 
-type StageViewMode = "studio" | "editorial" | "motion" | "3d";
+type GallerySlideKind =
+  | "custom-angle"
+  | "lateral-left"
+  | "lateral-right"
+  | "tilted-34"
+  | "macro-lattice"
+  | "editorial"
+  | "motion";
 
-const ProductViewer3D = dynamic(
-  () => import("./ProductViewer3D").then((mod) => mod.ProductViewer3D),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-[420px] w-full items-center justify-center sm:h-[520px]">
-        <p className="text-xs font-semibold tracking-[0.18em] uppercase text-ink-muted">
-          Initializing 3D WebGL Engine...
-        </p>
-      </div>
-    ),
-  }
-);
+interface GallerySlide {
+  readonly id: string;
+  readonly kind: GallerySlideKind;
+  readonly label: string;
+  readonly imageUrl: string;
+  readonly videoUrl?: string;
+}
 
 interface ProductDetailClientProps {
   readonly product: Product;
@@ -56,13 +63,24 @@ export function ProductDetailClient({
   product,
   relatedProducts,
 }: ProductDetailClientProps) {
-  const [viewMode, setViewMode] = useState<StageViewMode>("studio");
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0]);
+  const [isWishlisted, setIsWishlisted] = useState(false);
   const [cartItems, setCartItems] = useState<readonly CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  const activeColor = product.colorways[selectedColorIndex] ?? product.colorways[0];
+  const stageTrackRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef({
+    isDragging: false,
+    startX: 0,
+    startScrollLeft: 0,
+  });
+
+  const activeColor =
+    product.colorways[selectedColorIndex] ?? product.colorways[0];
+  const studioImage = activeColor.imageUrl ?? product.imageUrl;
+
   const activeSizeIndex = Math.max(0, product.sizes.indexOf(selectedSize));
   const previewScale = getSizePreviewScale(
     activeSizeIndex,
@@ -74,26 +92,155 @@ export function ProductDetailClient({
   );
   const cartSummary = getCartSummary(cartItems);
 
-  const availableModes: readonly {
-    readonly id: StageViewMode;
-    readonly label: string;
-  }[] = [
-    { id: "studio", label: "Studio" },
+  // Gunakan foto sudut asli (product.gallery) jika tersedia; selain itu fallback ke sudut dinamis
+  const studioSlides: readonly GallerySlide[] =
+    product.gallery && product.gallery.length > 0
+      ? product.gallery.map((angle, index) => ({
+          id: `angle-${index}`,
+          kind: "custom-angle" as const,
+          label: angle.label,
+          imageUrl: angle.imageUrl,
+        }))
+      : [
+          {
+            id: "lateral-left",
+            kind: "lateral-left" as const,
+            label: "Left Side",
+            imageUrl: studioImage,
+          },
+          {
+            id: "lateral-right",
+            kind: "lateral-right" as const,
+            label: "Right Side",
+            imageUrl: studioImage,
+          },
+          {
+            id: "tilted-34",
+            kind: "tilted-34" as const,
+            label: "Dynamic 3/4",
+            imageUrl: studioImage,
+          },
+          {
+            id: "macro-lattice",
+            kind: "macro-lattice" as const,
+            label: "Macro Lattice",
+            imageUrl: studioImage,
+          },
+        ];
+
+  const slides: readonly GallerySlide[] = [
+    ...studioSlides,
     ...(product.lifestyleImageUrl
-      ? ([{ id: "editorial", label: "Editorial" }] as const)
+      ? [
+          {
+            id: "editorial",
+            kind: "editorial" as const,
+            label: "On-Foot",
+            imageUrl: product.lifestyleImageUrl,
+          },
+        ]
       : []),
     ...(product.spotlightVideoUrl
-      ? ([{ id: "motion", label: "Motion" }] as const)
+      ? [
+          {
+            id: "motion",
+            kind: "motion" as const,
+            label: "Motion",
+            imageUrl: product.lifestyleImageUrl ?? studioImage,
+            videoUrl: product.spotlightVideoUrl,
+          },
+        ]
       : []),
-    { id: "3d", label: "3D View" },
   ];
+
+  const safeSlideIndex =
+    activeSlideIndex < slides.length ? activeSlideIndex : 0;
+  const activeSlide = slides[safeSlideIndex];
+
+  function scrollToSlide(index: number) {
+    const container = stageTrackRef.current;
+    const clampedIndex = (index + slides.length) % slides.length;
+    setActiveSlideIndex(clampedIndex);
+
+    if (container) {
+      container.scrollTo({
+        left: clampedIndex * container.clientWidth,
+        behavior: "smooth",
+      });
+    }
+  }
+
+  function handleStepSlide(delta: -1 | 1) {
+    scrollToSlide(safeSlideIndex + delta);
+  }
+
+  // Sinkronkan thumbnail aktif + kurva plateau blur-feather seam saat geser (60fps tanpa React re-render)
+  function handleStageScroll() {
+    const container = stageTrackRef.current;
+    if (!container || container.clientWidth === 0) return;
+
+    const exactIndex = container.scrollLeft / container.clientWidth;
+    const frac = exactIndex - Math.floor(exactIndex);
+    const ramp = 0.08;
+
+    let seamStrength = 0;
+    if (frac > 0.004 && frac < 0.996) {
+      if (frac < ramp) {
+        seamStrength = frac / ramp;
+      } else if (frac > 1 - ramp) {
+        seamStrength = (1 - frac) / ramp;
+      } else {
+        seamStrength = 1;
+      }
+    }
+
+    container.style.setProperty("--seam-strength", seamStrength.toFixed(3));
+
+    const nearestIndex = Math.round(exactIndex);
+    const bounded = Math.max(0, Math.min(nearestIndex, slides.length - 1));
+    if (bounded !== activeSlideIndex) {
+      setActiveSlideIndex(bounded);
+    }
+  }
+
+  // Dukungan mouse drag langsung di atas native scroll track
+  function handleStagePointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "touch") return;
+    const container = stageTrackRef.current;
+    if (!container) return;
+
+    dragStateRef.current = {
+      isDragging: true,
+      startX: event.clientX,
+      startScrollLeft: container.scrollLeft,
+    };
+  }
+
+  function handleStagePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const state = dragStateRef.current;
+    const container = stageTrackRef.current;
+    if (!state.isDragging || !container) return;
+
+    const deltaX = event.clientX - state.startX;
+    container.scrollLeft = state.startScrollLeft - deltaX;
+  }
+
+  function handleStagePointerEnd() {
+    const state = dragStateRef.current;
+    const container = stageTrackRef.current;
+    if (!state.isDragging || !container) return;
+
+    state.isDragging = false;
+    const nearest = Math.round(container.scrollLeft / container.clientWidth);
+    scrollToSlide(Math.max(0, Math.min(nearest, slides.length - 1)));
+  }
 
   function handleAddToCart() {
     setCartItems((prev) =>
       addItemToCart(prev, {
         productId: product.id,
         productName: product.name,
-        imageUrl: activeColor.imageUrl ?? product.imageUrl,
+        imageUrl: studioImage,
         colorName: activeColor.name,
         size: selectedSize,
         unitPriceCents: effectivePrice,
@@ -102,17 +249,42 @@ export function ProductDetailClient({
     setIsCartOpen(true);
   }
 
+  function getStudioImageStyle(kind: GallerySlideKind) {
+    switch (kind) {
+      case "lateral-right":
+        return {
+          transform: `scaleX(-1) scale(${previewScale})`,
+          filter: activeColor.previewFilter,
+        };
+      case "tilted-34":
+        return {
+          transform: `rotate(-14deg) scale(${(previewScale * 1.04).toFixed(3)})`,
+          filter: activeColor.previewFilter,
+        };
+      case "macro-lattice":
+        return {
+          transform: `scale(${(previewScale * 1.48).toFixed(3)}) translateX(-4%)`,
+          filter: activeColor.previewFilter,
+        };
+      default:
+        return {
+          transform: `scale(${previewScale})`,
+          filter: activeColor.previewFilter,
+        };
+    }
+  }
+
   return (
     <div className="min-h-screen bg-surface text-ink">
-      {/* Top Bar Minimal untuk Halaman Produk */}
+      {/* Top Bar Minimal */}
       <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-md">
         <div className="site-container flex items-center justify-between gap-4 py-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.16em] uppercase text-ink-muted transition-colors hover:text-ink"
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-subtle px-3.5 py-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-ink transition-colors hover:border-ink"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back to Storefront</span>
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Return</span>
           </Link>
 
           <Link href="/" className="flex items-center gap-2.5">
@@ -145,216 +317,478 @@ export function ProductDetailClient({
         </div>
       </header>
 
-      <main className="site-container py-10 lg:py-14">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-          {/* KOLOM KIRI (7 kolom): Stage Visual + Switcher Studio / Editorial / Motion / 3D */}
+      <main className="site-container py-8 lg:py-10">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+          {/* KOLOM KIRI (7 kolom): Smooth Multi-Angle Studio Stage dengan BG Seragam */}
           <div className="lg:col-span-7">
-            <div className="relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-line bg-surface-subtle p-6 sm:min-h-[540px]">
-              {/* Pill Switcher Mode Visual */}
-              <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-1 rounded-full border border-line bg-surface/90 p-1 backdrop-blur-md">
-                {availableModes.map((mode) => {
-                  const isActive = viewMode === mode.id;
+            <div className="relative h-[520px] overflow-hidden rounded-3xl border border-line bg-surface-subtle sm:h-[620px] lg:h-[660px]">
+              {/* Radial Studio Spotlight Seragam untuk Slide Studio Sepatu */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_44%,rgba(255,255,255,0.92),transparent_64%)] dark:bg-[radial-gradient(circle_at_50%_42%,rgba(255,255,255,0.08),transparent_65%)]"
+              />
+
+              {/* Header Indikator Sudut (Overlay melayang di atas stage full-bleed) */}
+              <div className="pointer-events-none absolute top-5 right-5 left-5 z-20 flex items-center justify-between">
+                <span className="rounded-full border border-line bg-surface/85 px-3 py-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink backdrop-blur-md">
+                  {String(safeSlideIndex + 1).padStart(2, "0")}/
+                  {String(slides.length).padStart(2, "0")} · {activeSlide.label}
+                </span>
+
+                <span className="hidden rounded-full border border-line bg-surface/85 px-3 py-1 text-[10px] font-medium tracking-[0.14em] uppercase text-ink-muted backdrop-blur-md sm:inline-block">
+                  Drag to slide angles
+                </span>
+              </div>
+
+              {/* Tombol Prev / Next melayang kiri & kanan */}
+              <button
+                type="button"
+                onClick={() => handleStepSlide(-1)}
+                aria-label="Previous angle"
+                className="absolute top-1/2 left-4 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/85 text-ink shadow-sm backdrop-blur-md transition-all hover:border-ink hover:bg-surface cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleStepSlide(1)}
+                aria-label="Next angle"
+                className="absolute top-1/2 right-4 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/85 text-ink shadow-sm backdrop-blur-md transition-all hover:border-ink hover:bg-surface cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+
+              {/* Native Smooth Horizontal Scroll Track (Full-Bleed dari ujung ke ujung stage) */}
+              <div
+                ref={stageTrackRef}
+                onScroll={handleStageScroll}
+                onPointerDown={handleStagePointerDown}
+                onPointerMove={handleStagePointerMove}
+                onPointerUp={handleStagePointerEnd}
+                onPointerLeave={handleStagePointerEnd}
+                style={{ "--seam-strength": "0" } as CSSProperties}
+                className="absolute inset-0 z-10 flex h-full w-full snap-x snap-mandatory cursor-grab overflow-x-auto select-none active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {slides.map((slide, index) => {
+                  const isFullBleed =
+                    slide.kind === "motion" || slide.kind === "editorial";
+                  const prevSlide = index > 0 ? slides[index - 1] : null;
+                  const prevIsFullBleed =
+                    prevSlide?.kind === "motion" ||
+                    prevSlide?.kind === "editorial";
+                  const featherLeftFromStudio =
+                    index > 0 && isFullBleed && !prevIsFullBleed;
+                  const showSoftSeam =
+                    index > 0 && (isFullBleed || prevIsFullBleed);
+
+                  const mediaMaskStyle: CSSProperties | undefined =
+                    featherLeftFromStudio
+                      ? {
+                          maskImage:
+                            "linear-gradient(to right, rgb(0 0 0 / calc(1 - var(--seam-strength, 0))) 0%, rgb(0 0 0 / calc(1 - var(--seam-strength, 0) * 0.82)) 9%, rgb(0 0 0 / calc(1 - var(--seam-strength, 0) * 0.42)) 19%, black 32%, black 100%)",
+                          WebkitMaskImage:
+                            "linear-gradient(to right, rgb(0 0 0 / calc(1 - var(--seam-strength, 0))) 0%, rgb(0 0 0 / calc(1 - var(--seam-strength, 0) * 0.82)) 9%, rgb(0 0 0 / calc(1 - var(--seam-strength, 0) * 0.42)) 19%, black 32%, black 100%)",
+                        }
+                      : undefined;
+
                   return (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => setViewMode(mode.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-colors cursor-pointer ${
-                        isActive
-                          ? "bg-cta text-cta-ink"
-                          : "text-ink-muted hover:text-ink"
-                      }`}
+                    <div
+                      key={slide.id}
+                      className={
+                        isFullBleed
+                          ? "relative h-full w-full shrink-0 snap-center"
+                          : "relative flex h-full w-full shrink-0 snap-center items-center justify-center px-12 pt-14 pb-24"
+                      }
                     >
-                      {mode.id === "3d" && <Box className="h-3.5 w-3.5" />}
-                      <span>{mode.label}</span>
-                    </button>
+                      {/* Atmosfer Blur + Soft Airbrush Mist tepat di zona transisi agar garis pembatas hilang */}
+                      {showSoftSeam && (
+                        <div
+                          aria-hidden="true"
+                          style={{ opacity: "var(--seam-strength, 0)" }}
+                          className="pointer-events-none absolute inset-y-0 -left-32 z-30 w-64 will-change-[opacity]"
+                        >
+                          {/* Optical soft blur melandai tanpa tepi tajam */}
+                          <div
+                            className="absolute inset-0 backdrop-blur-2xl"
+                            style={{
+                              maskImage:
+                                "linear-gradient(to right, transparent 0%, black 46%, black 54%, transparent 100%)",
+                              WebkitMaskImage:
+                                "linear-gradient(to right, transparent 0%, black 46%, black 54%, transparent 100%)",
+                            }}
+                          />
+
+                          {/* Kabut airbrush organik super halus */}
+                          {prevIsFullBleed ? (
+                            <div
+                              className="absolute inset-0 bg-neutral-950/85"
+                              style={{
+                                maskImage:
+                                  "linear-gradient(to right, transparent 0%, black 48%, black 52%, transparent 100%)",
+                                WebkitMaskImage:
+                                  "linear-gradient(to right, transparent 0%, black 48%, black 52%, transparent 100%)",
+                              }}
+                            />
+                          ) : (
+                            <svg
+                              viewBox="0 0 160 600"
+                              preserveAspectRatio="none"
+                              className="absolute inset-0 h-full w-full text-surface-subtle"
+                            >
+                              <defs>
+                                <filter
+                                  id={`brush-soft-${slide.id}`}
+                                  x="-50%"
+                                  y="-5%"
+                                  width="200%"
+                                  height="110%"
+                                >
+                                  <feGaussianBlur stdDeviation="20" />
+                                </filter>
+                              </defs>
+                              <path
+                                d="M62,-20 C36,75 84,155 46,248 C28,315 80,395 44,490 C30,545 72,585 52,620 L106,620 C126,530 82,450 112,360 C128,288 82,210 114,125 C128,60 88,15 104,-20 Z"
+                                fill="currentColor"
+                                opacity="0.65"
+                                filter={`url(#brush-soft-${slide.id})`}
+                              />
+                            </svg>
+                          )}
+                        </div>
+                      )}
+
+                      {slide.kind === "motion" && slide.videoUrl ? (
+                        <div
+                          style={mediaMaskStyle}
+                          className={`relative h-full w-full overflow-hidden ${
+                            featherLeftFromStudio ? "" : "bg-neutral-950"
+                          }`}
+                        >
+                          <video
+                            src={slide.videoUrl}
+                            poster={slide.imageUrl}
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                            className="pointer-events-none h-full w-full object-cover"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/45 to-transparent"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent"
+                          />
+                        </div>
+                      ) : slide.kind === "editorial" ? (
+                        <div
+                          style={mediaMaskStyle}
+                          className={`relative h-full w-full overflow-hidden ${
+                            featherLeftFromStudio ? "" : "bg-neutral-950"
+                          }`}
+                        >
+                          <Image
+                            src={slide.imageUrl}
+                            alt={`${product.name} editorial lookbook`}
+                            fill
+                            draggable={false}
+                            sizes="(max-width: 1024px) 100vw, 58vw"
+                            className="object-cover"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/40 to-transparent"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent"
+                          />
+                        </div>
+                      ) : (
+                        <div className="relative flex w-full max-w-[560px] flex-col items-center justify-center">
+                          <Image
+                            src={slide.imageUrl}
+                            alt={`${product.name} — ${slide.label}`}
+                            width={920}
+                            height={520}
+                            preload={slide.id === slides[0].id}
+                            draggable={false}
+                            style={getStudioImageStyle(slide.kind)}
+                            className="h-64 w-full object-contain drop-shadow-[0_26px_28px_rgba(0,0,0,0.2)] transition-all duration-300 ease-out sm:h-80 lg:h-[360px] dark:drop-shadow-[0_26px_34px_rgba(0,0,0,0.7)]"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="mt-2 h-3 w-64 rounded-full bg-black/14 blur-lg sm:w-80 dark:bg-black/55"
+                          />
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
 
-              {/* Konten Stage Sesuai Mode Aktif */}
-              {viewMode === "studio" && (
-                <div className="flex w-full items-center justify-center py-8">
-                  <ShoeVisual
-                    imageUrl={activeColor.imageUrl ?? product.imageUrl}
-                    previewFilter={activeColor.previewFilter}
-                    scale={previewScale}
-                    label={`${product.name} - ${activeColor.name}`}
-                    size="hero"
-                  />
+              {/* Thumbnail Strip Dock Melayang di Bawah */}
+              <div className="pointer-events-none absolute right-4 bottom-5 left-4 z-20 flex justify-center">
+                <div className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {slides.map((slide, index) => {
+                    const isActive = index === safeSlideIndex;
+                    return (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        onClick={() => scrollToSlide(index)}
+                        aria-label={`View ${slide.label}`}
+                        title={slide.label}
+                        className={`relative flex h-14 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-surface/90 p-1.5 shadow-sm backdrop-blur-md transition-all cursor-pointer ${
+                          isActive
+                            ? "border-[#ff5226] ring-1 ring-[#ff5226]"
+                            : "border-line opacity-80 hover:border-ink hover:opacity-100"
+                        }`}
+                      >
+                        {slide.kind === "motion" ? (
+                          <>
+                            <Image
+                              src={slide.imageUrl}
+                              alt={slide.label}
+                              fill
+                              sizes="64px"
+                              className="object-cover opacity-70"
+                            />
+                            <Play className="relative z-10 h-4 w-4 fill-white text-white" />
+                          </>
+                        ) : slide.kind === "editorial" ? (
+                          <Image
+                            src={slide.imageUrl}
+                            alt={slide.label}
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <Image
+                            src={slide.imageUrl}
+                            alt={slide.label}
+                            width={72}
+                            height={44}
+                            style={{
+                              transform:
+                                slide.kind === "lateral-right"
+                                  ? "scaleX(-1)"
+                                  : slide.kind === "tilted-34"
+                                    ? "rotate(-14deg)"
+                                    : slide.kind === "macro-lattice"
+                                      ? "scale(1.45)"
+                                      : undefined,
+                              filter: activeColor.previewFilter,
+                            }}
+                            className="h-full w-full object-contain"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-
-              {viewMode === "editorial" && product.lifestyleImageUrl && (
-                <Image
-                  src={product.lifestyleImageUrl}
-                  alt={`${product.name} editorial`}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 60vw"
-                  className="object-cover"
-                />
-              )}
-
-              {viewMode === "motion" && product.spotlightVideoUrl && (
-                <video
-                  src={product.spotlightVideoUrl}
-                  poster={product.lifestyleImageUrl ?? product.imageUrl}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-              )}
-
-              {viewMode === "3d" && (
-                <ProductViewer3D
-                  productName={product.name}
-                  colorHex={activeColor.hex}
-                  scale={previewScale}
-                  modelUrl={product.modelUrl}
-                />
-              )}
+              </div>
             </div>
           </div>
 
-          {/* KOLOM KANAN (5 kolom): Detail, Varian Warna/Ukuran, Add to Cart & Spesifikasi */}
-          <div className="space-y-7 lg:col-span-5 lg:pl-4">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.2em] uppercase text-ink-muted">
-                {product.category} · {product.shoeType} · {product.creatorName}
-              </p>
-              <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
-                {product.name}
-              </h1>
+          {/* KOLOM KANAN (5 kolom): JejakLab Spec & Configurator Card */}
+          <div className="lg:col-span-5">
+            <div className="space-y-6 rounded-3xl border border-line bg-surface-subtle p-6 sm:p-8">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink-muted">
+                    {product.category} · {product.shoeType} ·{" "}
+                    {product.creatorName}
+                  </p>
+                  <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+                    {product.name}
+                  </h1>
+                </div>
 
-              {/* Harga Efektif + Harga Coret Jika Diskon */}
-              <div className="mt-4 flex items-baseline gap-3">
-                <p className="text-3xl font-bold text-ink">
-                  {formatUsdFromCents(effectivePrice)}
-                </p>
-                {product.discountPercent ? (
-                  <>
-                    <p className="text-base text-ink-muted line-through">
+                <div className="text-right">
+                  <p className="text-2xl font-bold text-ink">
+                    {formatUsdFromCents(effectivePrice)}
+                  </p>
+                  {product.discountPercent ? (
+                    <p className="text-xs text-ink-muted line-through">
                       {formatUsdFromCents(product.priceCents)}
                     </p>
-                    <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold uppercase text-white">
-                      {product.discountPercent}% OFF
-                    </span>
-                  </>
-                ) : null}
+                  ) : null}
+                </div>
               </div>
-            </div>
 
-            {/* Pilih Warna */}
-            <div className="border-t border-line pt-6">
-              <p className="text-xs font-semibold tracking-wider uppercase text-ink">
-                Choose Colour:{" "}
-                <span className="font-normal text-ink-muted">
-                  {activeColor.name}
+              {/* Pick Colour dengan Preview Mini Sepatu per Colorway */}
+              <div className="border-t border-line pt-5">
+                <div className="flex items-center justify-between text-[11px] font-bold tracking-[0.14em] uppercase">
+                  <span className="text-ink">Pick Colour</span>
+                  <span className="text-ink-muted">{activeColor.name}</span>
+                </div>
+
+                <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                  {product.colorways.map((colorway, index) => {
+                    const isSelected = index === selectedColorIndex;
+                    return (
+                      <button
+                        key={colorway.name}
+                        type="button"
+                        onClick={() => setSelectedColorIndex(index)}
+                        aria-label={`Select color ${colorway.name}`}
+                        className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border bg-surface p-2.5 transition-all cursor-pointer ${
+                          isSelected
+                            ? "border-ink ring-1 ring-ink"
+                            : "border-line opacity-80 hover:border-ink/50 hover:opacity-100"
+                        }`}
+                      >
+                        <Image
+                          src={colorway.imageUrl ?? product.imageUrl}
+                          alt={colorway.name}
+                          width={84}
+                          height={46}
+                          style={{ filter: colorway.previewFilter }}
+                          className="h-9 w-full object-contain"
+                        />
+                        <span className="flex items-center gap-1 text-[10px] font-semibold text-ink">
+                          <span
+                            style={{ backgroundColor: colorway.hex }}
+                            className="h-2 w-2 rounded-full border border-line"
+                          />
+                          <span className="max-w-[68px] truncate">
+                            {colorway.name.split(" ")[0]}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Select Size */}
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-bold tracking-[0.14em] uppercase">
+                  <span className="text-ink">Select Size</span>
+                  <span className="text-ink-muted">True to fit</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {product.sizes.map((size) => {
+                    const isSelected = size === selectedSize;
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setSelectedSize(size)}
+                        className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          isSelected
+                            ? "border-ink bg-cta text-cta-ink"
+                            : "border-line bg-surface text-ink hover:border-ink"
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Ringkasan Rating */}
+              <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        className="h-3.5 w-3.5 fill-[#ff5226] text-[#ff5226]"
+                      />
+                    ))}
+                  </div>
+                  <span className="text-xs font-bold text-ink">4.9</span>
+                  <span className="text-[11px] text-ink-muted">
+                    Verified Fit
+                  </span>
+                </div>
+
+                <Link
+                  href="/#testimonials"
+                  className="text-[10px] font-bold tracking-[0.14em] uppercase text-[#ff5226] hover:underline"
+                >
+                  Read Reviews
+                </Link>
+              </div>
+
+              {/* Tombol Wishlist + Add to Bag */}
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsWishlisted((prev) => !prev)}
+                  aria-label={
+                    isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+                  }
+                  className={`inline-flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                    isWishlisted
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-line bg-surface text-ink hover:border-ink"
+                  }`}
+                >
+                  <Heart
+                    className={`h-5 w-5 ${isWishlisted ? "fill-current" : ""}`}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  disabled={product.soldOut}
+                  onClick={handleAddToCart}
+                  className="flex h-13 flex-1 items-center justify-between rounded-xl bg-cta px-6 text-xs font-bold tracking-[0.16em] uppercase text-cta-ink transition-all hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                >
+                  <span>{product.soldOut ? "Sold Out" : "Add to Bag"}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Info Print & Estimasi Pengiriman */}
+              <div className="flex items-center justify-between text-[11px] font-medium text-ink-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <Truck className="h-3.5 w-3.5 text-ink" />
+                  Estimated Print & Delivery
                 </span>
-              </p>
-              <div className="mt-3 flex items-center gap-3.5">
-                {product.colorways.map((colorway, index) => {
-                  const isSelected = index === selectedColorIndex;
-                  return (
-                    <button
-                      key={colorway.name}
-                      type="button"
-                      onClick={() => setSelectedColorIndex(index)}
-                      aria-label={`Select color ${colorway.name}`}
-                      style={{ backgroundColor: colorway.hex }}
-                      className={`h-8 w-8 rounded-full border border-line transition-transform cursor-pointer ${
-                        isSelected
-                          ? "scale-110 ring-2 ring-ink ring-offset-2 ring-offset-surface"
-                          : "hover:scale-105"
-                      }`}
-                    />
-                  );
-                })}
+                <span className="font-bold text-ink">5–8 Days</span>
               </div>
-            </div>
 
-            {/* Pilih Ukuran */}
-            <div>
-              <p className="text-xs font-semibold tracking-wider uppercase text-ink">
-                Select Size
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2.5">
-                {product.sizes.map((size) => {
-                  const isSelected = size === selectedSize;
-                  return (
-                    <button
-                      key={size}
-                      type="button"
-                      onClick={() => setSelectedSize(size)}
-                      className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                        isSelected
-                          ? "border-ink bg-cta text-cta-ink"
-                          : "border-line bg-surface text-ink hover:border-ink"
-                      }`}
-                    >
-                      {size}
-                    </button>
-                  );
-                })}
+              {/* JejakLab 3-Step Fit Promise */}
+              <div className="rounded-2xl border border-line bg-surface p-5">
+                <div className="flex items-center gap-2 text-xs font-bold text-ink">
+                  <ShieldCheck className="h-4 w-4 text-[#ff5226]" />
+                  <span>JejakLab Perfect Fit Promise</span>
+                </div>
+                <ol className="mt-3 space-y-2 text-[11px] leading-relaxed text-ink-muted">
+                  <li>
+                    <strong className="text-ink">1.</strong> Printed on demand
+                    with <strong className="text-ink">{product.material}</strong>.
+                  </li>
+                  <li>
+                    <strong className="text-ink">2.</strong> Test indoors with
+                    zero-seam breathable comfort.
+                  </li>
+                  <li>
+                    <strong className="text-ink">3.</strong> Free reprint
+                    adjustment if the fit isn&apos;t exact.
+                  </li>
+                </ol>
+                <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-3 text-[11px] text-ink-muted">
+                  <Layers className="h-3.5 w-3.5 text-ink" />
+                  <span>
+                    100% Monomaterial Recyclable · Released {product.releasedAt}
+                  </span>
+                </div>
               </div>
-            </div>
-
-            {/* Tombol Add to Cart */}
-            <div className="pt-2">
-              <button
-                type="button"
-                disabled={product.soldOut}
-                onClick={handleAddToCart}
-                className="w-full rounded-xl bg-cta py-4 text-sm font-bold tracking-wide text-cta-ink transition-all hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
-              >
-                {product.soldOut
-                  ? "Sold Out — Join Waitlist"
-                  : `Add to Bag · ${formatUsdFromCents(effectivePrice)}`}
-              </button>
-            </div>
-
-            {/* Spesifikasi Cetak 3D ala Zellerfeld */}
-            <div className="rounded-2xl border border-line bg-surface-subtle p-5">
-              <h2 className="text-xs font-bold tracking-[0.16em] uppercase text-ink">
-                Additive Spec Sheet
-              </h2>
-              <ul className="mt-4 space-y-3 text-xs text-ink-muted">
-                <li className="flex items-center gap-3">
-                  <Layers className="h-4 w-4 shrink-0 text-ink" />
-                  <span>
-                    <strong className="text-ink">Material:</strong>{" "}
-                    {product.material}
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Recycle className="h-4 w-4 shrink-0 text-ink" />
-                  <span>
-                    <strong className="text-ink">Construction:</strong>{" "}
-                    Zero-seam, zero-glue 100% recyclable monomaterial
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-ink" />
-                  <span>
-                    <strong className="text-ink">Fit Guarantee:</strong> Printed
-                    on demand with worldwide shipping
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Check className="h-4 w-4 shrink-0 text-ink" />
-                  <span>
-                    <strong className="text-ink">Released:</strong>{" "}
-                    {product.releasedAt}
-                  </span>
-                </li>
-              </ul>
             </div>
           </div>
         </div>
 
-        {/* Bagian Bawah: Produk Terkait dalam Kategori yang Sama */}
+        {/* Produk Terkait */}
         {relatedProducts.length > 0 && (
           <section className="mt-16 border-t border-line pt-12">
             <div className="mb-6 flex items-center justify-between">

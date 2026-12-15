@@ -21,6 +21,11 @@ export interface ProductColorway {
   readonly previewFilter?: string;
 }
 
+export interface ProductGalleryAngle {
+  readonly label: string;
+  readonly imageUrl: string;
+}
+
 export interface Creator {
   readonly id: string;
   readonly slug: string;
@@ -50,6 +55,7 @@ export interface Product {
   readonly sizes: readonly string[];
   readonly cardTone: CardTone;
   readonly imageUrl: string;
+  readonly gallery?: readonly ProductGalleryAngle[];
   readonly lifestyleImageUrl?: string;
   readonly spotlightVideoUrl?: string;
   readonly modelUrl?: string;

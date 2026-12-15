@@ -2,8 +2,9 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import type { AddToCartInput } from "@/domain/cart/cartService";
 import { getEffectivePriceCents } from "@/domain/catalog/catalogService";
@@ -291,7 +292,12 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
             {activeProduct.creatorName} — {activeProduct.material}
           </p>
           <h1 className="hero-mask-reveal mt-2 text-5xl font-bold tracking-tight text-ink sm:text-6xl lg:text-7xl">
-            {activeProduct.name}
+            <Link
+              href={`/products/${activeProduct.slug}`}
+              className="transition-opacity hover:opacity-75"
+            >
+              {activeProduct.name}
+            </Link>
           </h1>
         </div>
 
@@ -429,6 +435,14 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
               >
                 {activeProduct.soldOut ? "Sold Out" : "Add to Cart"}
               </button>
+
+              <Link
+                href={`/products/${activeProduct.slug}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-subtle px-5 py-4 text-xs font-bold tracking-[0.14em] uppercase text-ink transition-colors hover:border-ink"
+              >
+                <span>View Details</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
             </div>
           </div>
         </div>
@@ -478,10 +492,17 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
                 const isSelected = index === safeIndex;
 
                 return (
-                  <button
+                  <div
                     key={product.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => handleSelectProduct(index)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleSelectProduct(index);
+                      }
+                    }}
                     className={`pastel-card-item group flex h-[225px] flex-col justify-between rounded-3xl p-4 text-left transition-all cursor-pointer ${
                       CARD_TONE_CLASS[product.cardTone]
                     } ${
@@ -507,11 +528,17 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
                           {formatUsdFromCents(cardPrice)}
                         </p>
                       </div>
-                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-xs transition-transform group-hover:translate-x-0.5">
+                      <Link
+                        href={`/products/${product.slug}`}
+                        onClick={(event) => event.stopPropagation()}
+                        aria-label={`Open ${product.name} details`}
+                        title={`Open ${product.name} details`}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-xs transition-transform hover:scale-110 group-hover:translate-x-0.5"
+                      >
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
+                      </Link>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
