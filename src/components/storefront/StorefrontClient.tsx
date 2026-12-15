@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { selectCatalogProducts } from "@/domain/catalog/catalogService";
+import {
+  getMostPopularSpotlight,
+  selectCatalogProducts,
+} from "@/domain/catalog/catalogService";
 import type { Product, ProductCategory } from "@/domain/catalog/types";
 import { type CartSelection, HeroShowcase } from "./HeroShowcase";
 import { Navbar } from "./Navbar";
+import { PopularSpotlightBanner } from "./PopularSpotlightBanner";
 import { ProductCarouselSection } from "./ProductCarouselSection";
 
 interface StorefrontClientProps {
@@ -29,6 +33,9 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
   const highDemandProducts = selectCatalogProducts(products, {
     collection: "in-high-demand",
   });
+
+  // Data untuk KPI Spotlight Banner Paling Populer (Sub-Unit 2B.2)
+  const spotlightProduct = getMostPopularSpotlight(products);
 
   function handleAddToCart(selection: CartSelection) {
     setCart((prev) => [...prev, selection]);
@@ -87,6 +94,14 @@ export function StorefrontClient({ products }: StorefrontClientProps) {
           variant="editorial"
           onSelectProduct={handleSelectFromCarousel}
         />
+
+        {/* Sub-Unit 2B.2: KPI Spotlight Banner (Otomatis memilih produk demandScore tertinggi yang tersedia) */}
+        {spotlightProduct && (
+          <PopularSpotlightBanner
+            product={spotlightProduct}
+            onShopNow={handleSelectFromCarousel}
+          />
+        )}
       </main>
     </div>
   );

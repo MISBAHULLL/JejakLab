@@ -51,6 +51,7 @@ export interface Product {
   readonly cardTone: CardTone;
   readonly imageUrl: string;
   readonly lifestyleImageUrl?: string;
+  readonly spotlightVideoUrl?: string;
   readonly modelUrl?: string;
   readonly tagline?: string;
   readonly featured: boolean;

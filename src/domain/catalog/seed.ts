@@ -94,6 +94,7 @@ export const CATALOG_SEED: readonly Product[] = [
     cardTone: "rose",
     imageUrl: "/images/products/lattice-runner-01.png",
     lifestyleImageUrl: "/images/lifestyle/lattice-runner-01.jpg",
+    spotlightVideoUrl: "/images/videos/spotlight-lattice.mp4",
     modelUrl: "/models/lattice-runner-01.glb",
     tagline: "Carved by air. Printed by JejakLab.",
     featured: true,
@@ -440,7 +441,8 @@ export const SHORTS_SEED: readonly ShortReel[] = [
     productId: "jkl-001",
     title: "Lattice Runner 01 — Print Timelapse",
     creatorName: "Jejak Studio",
-    posterUrl: "/images/products/lattice-runner-01.png",
+    posterUrl: "/images/lifestyle/lattice-runner-01.jpg",
+    videoUrl: "/images/videos/lattice-runner.mp4",
   },
   {
     id: "sh-02",
@@ -448,6 +450,7 @@ export const SHORTS_SEED: readonly ShortReel[] = [
     title: "Flux Shell Low — Flexibility Test",
     creatorName: "Nara Form",
     posterUrl: "/images/products/flux-shell-low.png",
+    videoUrl: "/images/videos/flux-shell.mp4",
   },
   {
     id: "sh-03",
@@ -462,5 +465,6 @@ export const SHORTS_SEED: readonly ShortReel[] = [
     title: "Nano Pod Jr — Bounce Check",
     creatorName: "Kiddo Fab Lab",
     posterUrl: "/images/products/nano-pod-jr.png",
+    videoUrl: "/images/videos/nano-pod.mp4",
   },
 ];
