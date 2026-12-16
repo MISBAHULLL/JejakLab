@@ -1,8 +1,9 @@
 "use client";
 
-import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect } from "react";
 import { type CartItem, getCartSummary } from "@/domain/cart/cartService";
 import { formatUsdFromCents } from "@/domain/catalog/format";
 
@@ -23,8 +24,6 @@ export function CartDrawer({
   onRemoveItem,
   onClearCart,
 }: CartDrawerProps) {
-  const [checkoutNotice, setCheckoutNotice] = useState(false);
-
   // Tutup drawer dengan tombol Escape & kunci scroll body saat drawer terbuka
   useEffect(() => {
     if (!isOpen) return;
@@ -207,28 +206,21 @@ export function CartDrawer({
               </div>
             </div>
 
-            {checkoutNotice && (
-              <p className="mt-3 rounded-xl border border-line bg-surface-subtle p-3 text-xs text-ink-muted">
-                Checkout simulasi siap! Integrasi payment gateway (Midtrans /
-                Stripe) akan dipasang di fase Backend.
-              </p>
-            )}
-
             <div className="mt-4 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => setCheckoutNotice(true)}
-                className="w-full rounded-xl bg-cta py-3.5 text-sm font-semibold text-cta-ink transition-colors hover:bg-cta-hover cursor-pointer"
+              <Link
+                href="/checkout"
+                onClick={onClose}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
               >
-                Checkout · {formatUsdFromCents(summary.subtotalCents)}
-              </button>
+                <span>
+                  Checkout · {formatUsdFromCents(summary.subtotalCents)}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
 
               <button
                 type="button"
-                onClick={() => {
-                  setCheckoutNotice(false);
-                  onClearCart();
-                }}
+                onClick={onClearCart}
                 className="w-full py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-ink-muted transition-colors hover:text-ink cursor-pointer"
               >
                 Clear Bag
