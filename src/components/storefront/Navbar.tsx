@@ -17,6 +17,7 @@ interface NavbarProps {
   readonly search: string;
   readonly onSearchChange: (value: string) => void;
   readonly cartCount: number;
+  readonly cartReady?: boolean;
   readonly onOpenCart: () => void;
   readonly onOpenMenu: () => void;
 }
@@ -27,6 +28,7 @@ export function Navbar({
   search,
   onSearchChange,
   cartCount,
+  cartReady = true,
   onOpenCart,
   onOpenMenu,
 }: NavbarProps) {
@@ -105,9 +107,11 @@ export function Navbar({
             className="relative inline-flex items-center justify-center p-1.5 text-ink transition-transform duration-200 hover:scale-110 active:scale-95 cursor-pointer"
           >
             <ShoppingBag className="h-6 w-6 stroke-[1.85]" />
-            <span className="absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-ink">
-              {cartCount}
-            </span>
+            {cartReady && cartCount > 0 && (
+              <span className="absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-ink">
+                {cartCount}
+              </span>
+            )}
           </button>
         </div>
       </div>

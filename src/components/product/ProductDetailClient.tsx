@@ -61,7 +61,7 @@ export function ProductDetailClient({
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0]);
   const [isWishlisted, setIsWishlisted] = useState(false);
 
-  const { summary: cartSummary, openCart, addItem } = useCart();
+  const { summary: cartSummary, hasHydrated, openCart, addItem } = useCart();
 
   const stageTrackRef = useRef<HTMLDivElement>(null);
   const dragStateRef = useRef({
@@ -283,9 +283,11 @@ export function ProductDetailClient({
               className="relative inline-flex items-center justify-center p-1.5 text-ink transition-transform duration-200 hover:scale-110 cursor-pointer"
             >
               <ShoppingBag className="h-6 w-6 stroke-[1.85]" />
-              <span className="absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-ink">
-                {cartSummary.totalItems}
-              </span>
+              {hasHydrated && cartSummary.totalItems > 0 && (
+                <span className="absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-ink">
+                  {cartSummary.totalItems}
+                </span>
+              )}
             </button>
           </div>
         </div>

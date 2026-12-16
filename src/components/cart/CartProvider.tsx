@@ -30,6 +30,7 @@ export interface CartContextValue {
   readonly items: readonly CartItem[];
   readonly summary: CartSummary;
   readonly isOpen: boolean;
+  readonly hasHydrated: boolean;
   readonly openCart: () => void;
   readonly closeCart: () => void;
   readonly addItem: (input: AddToCartInput) => void;
@@ -104,6 +105,7 @@ export function CartProvider({ children }: CartProviderProps) {
       items,
       summary,
       isOpen,
+      hasHydrated,
       openCart,
       closeCart,
       addItem,
@@ -115,6 +117,7 @@ export function CartProvider({ children }: CartProviderProps) {
       items,
       summary,
       isOpen,
+      hasHydrated,
       openCart,
       closeCart,
       addItem,

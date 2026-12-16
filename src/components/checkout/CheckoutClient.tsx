@@ -69,7 +69,7 @@ const SHIPPING_OPTIONS: readonly {
 ];
 
 export function CheckoutClient() {
-  const { items, summary, updateQuantity, clearCart } = useCart();
+  const { items, summary, hasHydrated, updateQuantity, clearCart } = useCart();
 
   const [form, setForm] = useState<CheckoutFormInput>(INITIAL_FORM);
   const [errors, setErrors] = useState<CheckoutValidationErrors>({});
@@ -382,6 +382,14 @@ export function CheckoutClient() {
                 </Link>
               </div>
             </div>
+          </div>
+        ) : !hasHydrated ? (
+          /* STATE 1.5: Menunggu hidrasi localStorage agar tidak berkedip "Order Empty" saat F5 */
+          <div className="mx-auto max-w-lg rounded-2xl border border-line bg-surface-subtle px-8 py-14 text-center">
+            <Loader2 className="mx-auto h-6 w-6 animate-spin text-accent" />
+            <p className="mt-4 text-xs font-semibold tracking-[0.14em] uppercase text-ink-muted">
+              Loading your order...
+            </p>
           </div>
         ) : items.length === 0 ? (
           /* STATE 2: Keranjang Kosong */

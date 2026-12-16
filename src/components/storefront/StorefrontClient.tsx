@@ -40,7 +40,7 @@ export function StorefrontClient({
   const [search, setSearch] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const { summary: cartSummary, openCart, addItem } = useCart();
+  const { summary: cartSummary, hasHydrated, openCart, addItem } = useCart();
 
   // Data untuk Hero (mengikuti tab Men/Women/Kids & kolom search)
   const heroProducts = selectCatalogProducts(products, {
@@ -95,6 +95,7 @@ export function StorefrontClient({
         search={search}
         onSearchChange={setSearch}
         cartCount={cartSummary.totalItems}
+        cartReady={hasHydrated}
         onOpenCart={openCart}
         onOpenMenu={() => setIsMenuOpen(true)}
       />
