@@ -290,6 +290,7 @@ export async function findOrderByCode(
 
   return {
     orderCode: orderRow.orderCode,
+    status: orderRow.status,
     createdAt: orderRow.createdAt,
     estimatedDeliveryLabel: orderRow.estimatedDeliveryLabel,
     items: itemRows.map((row) => ({

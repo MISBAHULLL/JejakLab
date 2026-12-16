@@ -1,6 +1,16 @@
 import { type CartItem, getCartSummary } from "../cart/cartService";
 
 export type ShippingMethod = "standard" | "express";
+export type OrderStatus = "confirmed" | "processing" | "shipped" | "cancelled";
+
+export type TrackingStepState = "completed" | "current" | "upcoming";
+
+export interface OrderTrackingStep {
+  readonly id: "confirmed" | "processing" | "shipped" | "delivered";
+  readonly label: string;
+  readonly description: string;
+  readonly state: TrackingStepState;
+}
 
 export interface CheckoutFormInput {
   readonly fullName: string;
@@ -42,6 +52,7 @@ export interface CheckoutPricingBreakdown {
 
 export interface OrderRecord {
   readonly orderCode: string;
+  readonly status: OrderStatus;
   readonly createdAt: string;
   readonly estimatedDeliveryLabel: string;
   readonly items: readonly CartItem[];
@@ -183,6 +194,7 @@ export function buildOrderRecord(
 
   return {
     orderCode: `JKL-${year}-${suffix}`,
+    status: "confirmed",
     createdAt: now.toISOString(),
     estimatedDeliveryLabel:
       customer.shippingMethod === "express"
@@ -201,4 +213,68 @@ export function buildOrderRecord(
     },
     pricing,
   };
+}
+
+/**
+ * Menormalkan input kode order dari user (trim spasi & uppercase).
+ */
+export function normalizeOrderCode(raw: string): string {
+  return raw.trim().toUpperCase();
+}
+
+const TRACKING_STAGE_DEFINITIONS = [
+  {
+    id: "confirmed",
+    label: "Order Confirmed",
+    description: "Payment & order details verified by JejakLab.",
+  },
+  {
+    id: "processing",
+    label: "Quality Check & Packing",
+    description: "Inspecting footwear sizing, finish, and protective packaging.",
+  },
+  {
+    id: "shipped",
+    label: "In Transit",
+    description: "Handed over to international courier for delivery.",
+  },
+  {
+    id: "delivered",
+    label: "Delivered",
+    description: "Arrived at your destination address.",
+  },
+] as const;
+
+/**
+ * Mengubah status database ("confirmed" | "processing" | "shipped" | "cancelled")
+ * menjadi daftar langkah timeline tracking yang siap dirender di UI.
+ */
+export function getOrderTrackingSteps(
+  status: OrderStatus
+): readonly OrderTrackingStep[] {
+  if (status === "cancelled") {
+    return TRACKING_STAGE_DEFINITIONS.map((step) => ({
+      ...step,
+      state: "upcoming",
+    }));
+  }
+
+  const activeIndexByStatus: Record<Exclude<OrderStatus, "cancelled">, number> =
+    {
+      confirmed: 0,
+      processing: 1,
+      shipped: 2,
+    };
+
+  const activeIndex = activeIndexByStatus[status];
+
+  return TRACKING_STAGE_DEFINITIONS.map((step, index) => ({
+    ...step,
+    state:
+      index < activeIndex
+        ? "completed"
+        : index === activeIndex
+          ? "current"
+          : "upcoming",
+  }));
 }

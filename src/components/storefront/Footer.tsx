@@ -1,5 +1,6 @@
 import { Footprints } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 interface FooterLinkGroup {
   readonly heading: string;
@@ -26,8 +27,8 @@ const FOOTER_COLUMNS: readonly FooterLinkGroup[] = [
       { label: "Newsletter", href: "#footer" },
       { label: "Shipping", href: "#footer" },
       { label: "FAQ", href: "#footer" },
-      { label: "Scan Your Feet", href: "#footer" },
-      { label: "See Your Order", href: "#footer" },
+      { label: "Size Guide", href: "#footer" },
+      { label: "See Your Order", href: "/orders" },
     ],
   },
   {
@@ -76,12 +77,21 @@ export function Footer() {
                   <ul className="mt-3 space-y-2">
                     {group.links.map((link) => (
                       <li key={link.label}>
-                        <a
-                          href={link.href}
-                          className="text-[10px] font-bold tracking-[0.12em] uppercase text-white transition-colors hover:text-accent"
-                        >
-                          {link.label}
-                        </a>
+                        {link.href.startsWith("/") ? (
+                          <Link
+                            href={link.href}
+                            className="text-[10px] font-bold tracking-[0.12em] uppercase text-white transition-colors hover:text-accent"
+                          >
+                            {link.label}
+                          </Link>
+                        ) : (
+                          <a
+                            href={link.href}
+                            className="text-[10px] font-bold tracking-[0.12em] uppercase text-white transition-colors hover:text-accent"
+                          >
+                            {link.label}
+                          </a>
+                        )}
                       </li>
                     ))}
                   </ul>

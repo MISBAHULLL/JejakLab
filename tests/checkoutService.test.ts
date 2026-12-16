@@ -6,6 +6,8 @@ import {
   buildOrderRecord,
   calculateCheckoutPricing,
   evaluatePromoCode,
+  getOrderTrackingSteps,
+  normalizeOrderCode,
   validateCheckoutForm,
 } from "../src/domain/checkout/checkoutService";
 
@@ -137,10 +139,38 @@ describe("buildOrderRecord", () => {
     );
 
     expect(order.orderCode).toBe("JKL-2026-AB12");
+    expect(order.status).toBe("confirmed");
     expect(order.createdAt).toBe("2026-12-16T08:00:00.000Z");
     expect(order.customer.fullName).toBe("Raka Pratama");
     expect(order.estimatedDeliveryLabel).toContain("3–4 Business Days");
     expect(order.items).toHaveLength(2);
     expect(order.items[0]).not.toBe(SAMPLE_ITEMS[0]); // cloned snapshot
+  });
+});
+
+describe("normalizeOrderCode & getOrderTrackingSteps", () => {
+  it("normalizes whitespace and casing of order codes", () => {
+    expect(normalizeOrderCode("  jkl-2026-ab12 ")).toBe("JKL-2026-AB12");
+  });
+
+  it("maps order status into completed, current, and upcoming steps", () => {
+    const confirmed = getOrderTrackingSteps("confirmed");
+    expect(confirmed.map((s) => s.state)).toEqual([
+      "current",
+      "upcoming",
+      "upcoming",
+      "upcoming",
+    ]);
+
+    const shipped = getOrderTrackingSteps("shipped");
+    expect(shipped.map((s) => s.state)).toEqual([
+      "completed",
+      "completed",
+      "current",
+      "upcoming",
+    ]);
+
+    const cancelled = getOrderTrackingSteps("cancelled");
+    expect(cancelled.every((s) => s.state === "upcoming")).toBe(true);
   });
 });

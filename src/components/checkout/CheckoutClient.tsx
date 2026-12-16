@@ -365,14 +365,13 @@ export function CheckoutClient() {
               </div>
 
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-                <a
-                  href={`/api/orders/${confirmedOrder.orderCode}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs font-semibold text-ink-muted underline-offset-4 transition-colors hover:text-accent hover:underline"
+                <Link
+                  href={`/orders?code=${encodeURIComponent(confirmedOrder.orderCode)}`}
+                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-5 py-3.5 text-xs font-bold tracking-[0.16em] uppercase text-ink transition-colors hover:border-accent hover:text-accent"
                 >
-                  Verify saved order record (API JSON)
-                </a>
+                  <span>Track Order Status</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
 
                 <Link
                   href="/"

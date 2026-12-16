@@ -8,9 +8,12 @@ import type {
   ProductStatus,
   ShoeType,
 } from "../domain/catalog/types";
-import type { ShippingMethod } from "../domain/checkout/checkoutService";
+import type {
+  OrderStatus,
+  ShippingMethod,
+} from "../domain/checkout/checkoutService";
 
-export type OrderStatus = "confirmed" | "processing" | "shipped" | "cancelled";
+export type { OrderStatus };
 
 /**
  * Tabel 1: Katalog Produk Footwear JejakLab
