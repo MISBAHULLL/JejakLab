@@ -1,17 +1,24 @@
 import { StorefrontClient } from "@/components/storefront/StorefrontClient";
-import { listPublishedProducts } from "@/db/repositories";
-import { REVIEWS_SEED, SHORTS_SEED } from "@/domain/catalog/seed";
+import {
+  listPublishedProducts,
+  listReviews,
+  listShorts,
+} from "@/db/repositories";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const products = await listPublishedProducts();
+  const [products, reviews, shorts] = await Promise.all([
+    listPublishedProducts(),
+    listReviews(),
+    listShorts(),
+  ]);
 
   return (
     <StorefrontClient
       products={products}
-      reviews={REVIEWS_SEED}
-      shorts={SHORTS_SEED}
+      reviews={reviews}
+      shorts={shorts}
     />
   );
 }

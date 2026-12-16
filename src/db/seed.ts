@@ -1,7 +1,11 @@
-import { CATALOG_SEED } from "@/domain/catalog/seed";
+import {
+  CATALOG_SEED,
+  REVIEWS_SEED,
+  SHORTS_SEED,
+} from "@/domain/catalog/seed";
 import type { Product } from "@/domain/catalog/types";
 import { db, dbClient } from "./client";
-import { type NewProductRow, products } from "./schema";
+import { type NewProductRow, products, reviews, shorts } from "./schema";
 
 function mapProductToRow(product: Product): NewProductRow {
   return {
@@ -35,13 +39,13 @@ function mapProductToRow(product: Product): NewProductRow {
 }
 
 /**
- * Seed katalog produk secara idempotent (aman dijalankan berkali-kali).
- * Jika ID produk sudah ada, record di-update agar selalu sinkron dengan data seed.
+ * Seed katalog produk, shorts video, dan reviews secara idempotent (aman dijalankan berkali-kali).
  */
 async function main() {
-  const rows = CATALOG_SEED.map(mapProductToRow);
+  const now = new Date().toISOString();
+  const productRows = CATALOG_SEED.map(mapProductToRow);
 
-  for (const row of rows) {
+  for (const row of productRows) {
     await db
       .insert(products)
       .values(row)
@@ -76,7 +80,60 @@ async function main() {
       });
   }
 
-  console.log(`Seeded ${rows.length} products into local SQLite database.`);
+  for (let i = 0; i < SHORTS_SEED.length; i++) {
+    const short = SHORTS_SEED[i];
+    await db
+      .insert(shorts)
+      .values({
+        id: short.id,
+        productId: short.productId,
+        title: short.title,
+        creatorName: short.creatorName,
+        posterUrl: short.posterUrl,
+        videoUrl: short.videoUrl ?? null,
+        sortOrder: i,
+        createdAt: now,
+      })
+      .onConflictDoUpdate({
+        target: shorts.id,
+        set: {
+          productId: short.productId,
+          title: short.title,
+          creatorName: short.creatorName,
+          posterUrl: short.posterUrl,
+          videoUrl: short.videoUrl ?? null,
+          sortOrder: i,
+        },
+      });
+  }
+
+  for (const review of REVIEWS_SEED) {
+    await db
+      .insert(reviews)
+      .values({
+        id: review.id,
+        authorName: review.authorName,
+        rating: review.rating,
+        comment: review.comment,
+        source: review.source,
+        productId: review.productId ?? null,
+        createdAt: now,
+      })
+      .onConflictDoUpdate({
+        target: reviews.id,
+        set: {
+          authorName: review.authorName,
+          rating: review.rating,
+          comment: review.comment,
+          source: review.source,
+          productId: review.productId ?? null,
+        },
+      });
+  }
+
+  console.log(
+    `Seeded ${productRows.length} products, ${SHORTS_SEED.length} shorts, and ${REVIEWS_SEED.length} reviews into local SQLite database.`
+  );
   dbClient.close();
 }
 

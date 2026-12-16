@@ -100,9 +100,40 @@ export const orderItems = sqliteTable("order_items", {
   quantity: integer("quantity").notNull(),
 });
 
+/**
+ * Tabel 4: Jejak Shorts (Video Reels Vertikal 9:16)
+ */
+export const shorts = sqliteTable("shorts", {
+  id: text("id").primaryKey(),
+  productId: text("product_id").notNull(),
+  title: text("title").notNull(),
+  creatorName: text("creator_name").notNull(),
+  posterUrl: text("poster_url").notNull(),
+  videoUrl: text("video_url"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+/**
+ * Tabel 5: Customer Reviews (Testimoni + Rating Bintang 1-5)
+ */
+export const reviews = sqliteTable("reviews", {
+  id: text("id").primaryKey(),
+  authorName: text("author_name").notNull(),
+  rating: integer("rating").notNull(),
+  comment: text("comment").notNull(),
+  source: text("source").notNull().default("Verified Buyer"),
+  productId: text("product_id"),
+  createdAt: text("created_at").notNull(),
+});
+
 export type ProductRow = typeof products.$inferSelect;
 export type NewProductRow = typeof products.$inferInsert;
 export type OrderRow = typeof orders.$inferSelect;
 export type NewOrderRow = typeof orders.$inferInsert;
 export type OrderItemRow = typeof orderItems.$inferSelect;
 export type NewOrderItemRow = typeof orderItems.$inferInsert;
+export type ShortRow = typeof shorts.$inferSelect;
+export type NewShortRow = typeof shorts.$inferInsert;
+export type ReviewRow = typeof reviews.$inferSelect;
+export type NewReviewRow = typeof reviews.$inferInsert;

@@ -1,13 +1,17 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { type CartItem, createCartLineKey } from "../domain/cart/cartService";
 import { getEffectivePriceCents } from "../domain/catalog/catalogService";
 import type {
   CardTone,
+  CollectionTag,
+  CustomerReview,
   Product,
   ProductCategory,
   ProductColorway,
+  ProductGalleryAngle,
   ProductStatus,
   ShoeType,
+  ShortReel,
 } from "../domain/catalog/types";
 import {
   type CheckoutFormInput,
@@ -23,9 +27,13 @@ import {
   type OrderItemRow,
   type OrderRow,
   type ProductRow,
+  type ReviewRow,
+  type ShortRow,
   orderItems,
   orders,
   products,
+  reviews,
+  shorts,
 } from "./schema";
 
 export interface OrderItemRequest {
@@ -357,15 +365,21 @@ export interface CreateProductInput {
   readonly material: string;
   readonly category: ProductCategory;
   readonly shoeType: ShoeType;
+  readonly collections?: readonly CollectionTag[];
   readonly priceCents: number;
   readonly discountPercent?: number | null;
+  readonly demandScore?: number;
   readonly imageUrl: string;
+  readonly lifestyleImageUrl?: string | null;
+  readonly spotlightVideoUrl?: string | null;
+  readonly gallery?: readonly ProductGalleryAngle[] | null;
   readonly cardTone?: CardTone;
   readonly status?: ProductStatus;
   readonly soldOut?: boolean;
+  readonly featured?: boolean;
   readonly sizes?: readonly string[];
   readonly colorways?: readonly ProductColorway[];
-  readonly tagline?: string;
+  readonly tagline?: string | null;
 }
 
 export interface UpdateProductPatch {
@@ -374,13 +388,30 @@ export interface UpdateProductPatch {
   readonly material?: string;
   readonly category?: ProductCategory;
   readonly shoeType?: ShoeType;
+  readonly collections?: readonly CollectionTag[];
   readonly priceCents?: number;
   readonly discountPercent?: number | null;
+  readonly demandScore?: number;
   readonly soldOut?: boolean;
+  readonly featured?: boolean;
   readonly status?: ProductStatus;
+  readonly cardTone?: CardTone;
   readonly imageUrl?: string;
+  readonly lifestyleImageUrl?: string | null;
+  readonly spotlightVideoUrl?: string | null;
+  readonly gallery?: readonly ProductGalleryAngle[] | null;
+  readonly colorways?: readonly ProductColorway[];
+  readonly sizes?: readonly string[];
   readonly tagline?: string | null;
 }
+
+export type DeleteProductResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly code: "NOT_FOUND" | "IN_USE";
+      readonly message: string;
+    };
 
 export type CreateProductResult =
   | { readonly ok: true; readonly product: Product }
@@ -495,21 +526,25 @@ export async function createProductInDb(
       tagline: input.tagline?.trim() || null,
       category: input.category,
       shoeType: input.shoeType,
-      collections: ["new-in"],
+      collections:
+        input.collections && input.collections.length > 0
+          ? [...input.collections]
+          : ["new-in"],
       material,
       priceCents: input.priceCents,
       discountPercent: input.discountPercent ?? null,
-      demandScore: 85,
+      demandScore: input.demandScore ?? 85,
       soldOut: input.soldOut ?? false,
-      featured: false,
+      featured: input.featured ?? false,
       status: input.status ?? "published",
       releasedAt: today,
       cardTone: input.cardTone ?? "blue",
       imageUrl,
-      lifestyleImageUrl: null,
-      spotlightVideoUrl: null,
+      lifestyleImageUrl: input.lifestyleImageUrl?.trim() || null,
+      spotlightVideoUrl: input.spotlightVideoUrl?.trim() || null,
       modelUrl: null,
-      gallery: null,
+      gallery:
+        input.gallery && input.gallery.length > 0 ? [...input.gallery] : null,
       colorways:
         input.colorways && input.colorways.length > 0
           ? [...input.colorways]
@@ -526,7 +561,7 @@ export async function createProductInDb(
 }
 
 /**
- * Memperbarui field tertentu pada produk di SQLite (misal ganti harga, diskon, stok, atau status).
+ * Memperbarui field produk secara penuh (info dasar, media, gallery multi-sudut, collections, colorways, sizes).
  */
 export async function updateProductInDb(
   productId: string,
@@ -555,15 +590,44 @@ export async function updateProductInDb(
         patch.material !== undefined ? patch.material.trim() : existing.material,
       category: patch.category ?? existing.category,
       shoeType: patch.shoeType ?? existing.shoeType,
+      collections:
+        patch.collections !== undefined
+          ? [...patch.collections]
+          : existing.collections,
       priceCents: patch.priceCents ?? existing.priceCents,
       discountPercent:
         patch.discountPercent !== undefined
           ? patch.discountPercent
           : existing.discountPercent,
+      demandScore: patch.demandScore ?? existing.demandScore,
       soldOut: patch.soldOut ?? existing.soldOut,
+      featured: patch.featured ?? existing.featured,
       status: patch.status ?? existing.status,
+      cardTone: patch.cardTone ?? existing.cardTone,
       imageUrl:
         patch.imageUrl !== undefined ? patch.imageUrl.trim() : existing.imageUrl,
+      lifestyleImageUrl:
+        patch.lifestyleImageUrl !== undefined
+          ? patch.lifestyleImageUrl?.trim() || null
+          : existing.lifestyleImageUrl,
+      spotlightVideoUrl:
+        patch.spotlightVideoUrl !== undefined
+          ? patch.spotlightVideoUrl?.trim() || null
+          : existing.spotlightVideoUrl,
+      gallery:
+        patch.gallery !== undefined
+          ? patch.gallery && patch.gallery.length > 0
+            ? [...patch.gallery]
+            : null
+          : existing.gallery,
+      colorways:
+        patch.colorways !== undefined && patch.colorways.length > 0
+          ? [...patch.colorways]
+          : existing.colorways,
+      sizes:
+        patch.sizes !== undefined && patch.sizes.length > 0
+          ? [...patch.sizes]
+          : existing.sizes,
       tagline:
         patch.tagline !== undefined
           ? patch.tagline?.trim() || null
@@ -573,6 +637,43 @@ export async function updateProductInDb(
     .returning();
 
   return updated ? mapRowToProduct(updated) : undefined;
+}
+
+/**
+ * Menghapus produk dari SQLite secara aman:
+ * - Menolak jika produk sudah dipakai di riwayat pesanan (order_items) demi integritas data.
+ */
+export async function deleteProductInDb(
+  productId: string,
+  database: AppDatabase = defaultDb
+): Promise<DeleteProductResult> {
+  const [existing] = await database
+    .select({ id: products.id })
+    .from(products)
+    .where(eq(products.id, productId))
+    .limit(1);
+
+  if (!existing) {
+    return { ok: false, code: "NOT_FOUND", message: "Product not found." };
+  }
+
+  const [linkedOrderItem] = await database
+    .select({ id: orderItems.id })
+    .from(orderItems)
+    .where(eq(orderItems.productId, productId))
+    .limit(1);
+
+  if (linkedOrderItem) {
+    return {
+      ok: false,
+      code: "IN_USE",
+      message:
+        "This product is linked to existing customer orders. Set its status to Archived instead of deleting.",
+    };
+  }
+
+  await database.delete(products).where(eq(products.id, productId));
+  return { ok: true };
 }
 
 /**
@@ -638,4 +739,252 @@ export async function updateOrderStatusInDb(
     .where(eq(orderItems.orderId, updated.id));
 
   return mapOrderRowsToRecord(updated, itemRows);
+}
+
+// ============================================================================
+// SHORTS REELS CRUD (Tabel shorts)
+// ============================================================================
+
+export interface CreateShortInput {
+  readonly productId: string;
+  readonly title: string;
+  readonly creatorName: string;
+  readonly posterUrl: string;
+  readonly videoUrl?: string | null;
+  readonly sortOrder?: number;
+}
+
+export interface UpdateShortPatch {
+  readonly productId?: string;
+  readonly title?: string;
+  readonly creatorName?: string;
+  readonly posterUrl?: string;
+  readonly videoUrl?: string | null;
+  readonly sortOrder?: number;
+}
+
+function mapShortRow(row: ShortRow): ShortReel {
+  return {
+    id: row.id,
+    productId: row.productId,
+    title: row.title,
+    creatorName: row.creatorName,
+    posterUrl: row.posterUrl,
+    videoUrl: row.videoUrl ?? undefined,
+  };
+}
+
+export async function listShorts(
+  database: AppDatabase = defaultDb
+): Promise<ShortReel[]> {
+  const rows = await database
+    .select()
+    .from(shorts)
+    .orderBy(asc(shorts.sortOrder), desc(shorts.createdAt));
+
+  return rows.map(mapShortRow);
+}
+
+export async function createShortInDb(
+  input: CreateShortInput,
+  database: AppDatabase = defaultDb
+): Promise<ShortReel> {
+  const id = `sh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+
+  const [inserted] = await database
+    .insert(shorts)
+    .values({
+      id,
+      productId: input.productId.trim(),
+      title: input.title.trim(),
+      creatorName: input.creatorName.trim() || "Jejak Studio",
+      posterUrl: input.posterUrl.trim(),
+      videoUrl: input.videoUrl?.trim() || null,
+      sortOrder: input.sortOrder ?? 0,
+      createdAt: new Date().toISOString(),
+    })
+    .returning();
+
+  return mapShortRow(inserted);
+}
+
+export async function updateShortInDb(
+  shortId: string,
+  patch: UpdateShortPatch,
+  database: AppDatabase = defaultDb
+): Promise<ShortReel | undefined> {
+  const [existing] = await database
+    .select()
+    .from(shorts)
+    .where(eq(shorts.id, shortId))
+    .limit(1);
+
+  if (!existing) {
+    return undefined;
+  }
+
+  const [updated] = await database
+    .update(shorts)
+    .set({
+      productId:
+        patch.productId !== undefined
+          ? patch.productId.trim()
+          : existing.productId,
+      title: patch.title !== undefined ? patch.title.trim() : existing.title,
+      creatorName:
+        patch.creatorName !== undefined
+          ? patch.creatorName.trim()
+          : existing.creatorName,
+      posterUrl:
+        patch.posterUrl !== undefined
+          ? patch.posterUrl.trim()
+          : existing.posterUrl,
+      videoUrl:
+        patch.videoUrl !== undefined
+          ? patch.videoUrl?.trim() || null
+          : existing.videoUrl,
+      sortOrder: patch.sortOrder ?? existing.sortOrder,
+    })
+    .where(eq(shorts.id, shortId))
+    .returning();
+
+  return updated ? mapShortRow(updated) : undefined;
+}
+
+export async function deleteShortInDb(
+  shortId: string,
+  database: AppDatabase = defaultDb
+): Promise<boolean> {
+  const deleted = await database
+    .delete(shorts)
+    .where(eq(shorts.id, shortId))
+    .returning({ id: shorts.id });
+
+  return deleted.length > 0;
+}
+
+// ============================================================================
+// CUSTOMER REVIEWS CRUD (Tabel reviews)
+// ============================================================================
+
+export interface CreateReviewInput {
+  readonly authorName: string;
+  readonly rating: 1 | 2 | 3 | 4 | 5;
+  readonly comment: string;
+  readonly source?: string;
+  readonly productId?: string | null;
+}
+
+export interface UpdateReviewPatch {
+  readonly authorName?: string;
+  readonly rating?: 1 | 2 | 3 | 4 | 5;
+  readonly comment?: string;
+  readonly source?: string;
+  readonly productId?: string | null;
+}
+
+function clampReviewRating(value: number): 1 | 2 | 3 | 4 | 5 {
+  const rounded = Math.round(value);
+  if (rounded <= 1) return 1;
+  if (rounded === 2) return 2;
+  if (rounded === 3) return 3;
+  if (rounded === 4) return 4;
+  return 5;
+}
+
+function mapReviewRow(row: ReviewRow): CustomerReview {
+  return {
+    id: row.id,
+    authorName: row.authorName,
+    rating: clampReviewRating(row.rating),
+    comment: row.comment,
+    source: row.source,
+    productId: row.productId ?? undefined,
+  };
+}
+
+export async function listReviews(
+  database: AppDatabase = defaultDb
+): Promise<CustomerReview[]> {
+  const rows = await database
+    .select()
+    .from(reviews)
+    .orderBy(desc(reviews.createdAt));
+
+  return rows.map(mapReviewRow);
+}
+
+export async function createReviewInDb(
+  input: CreateReviewInput,
+  database: AppDatabase = defaultDb
+): Promise<CustomerReview> {
+  const id = `rev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+
+  const [inserted] = await database
+    .insert(reviews)
+    .values({
+      id,
+      authorName: input.authorName.trim(),
+      rating: clampReviewRating(input.rating),
+      comment: input.comment.trim(),
+      source: input.source?.trim() || "Verified Buyer",
+      productId: input.productId?.trim() || null,
+      createdAt: new Date().toISOString(),
+    })
+    .returning();
+
+  return mapReviewRow(inserted);
+}
+
+export async function updateReviewInDb(
+  reviewId: string,
+  patch: UpdateReviewPatch,
+  database: AppDatabase = defaultDb
+): Promise<CustomerReview | undefined> {
+  const [existing] = await database
+    .select()
+    .from(reviews)
+    .where(eq(reviews.id, reviewId))
+    .limit(1);
+
+  if (!existing) {
+    return undefined;
+  }
+
+  const [updated] = await database
+    .update(reviews)
+    .set({
+      authorName:
+        patch.authorName !== undefined
+          ? patch.authorName.trim()
+          : existing.authorName,
+      rating:
+        patch.rating !== undefined
+          ? clampReviewRating(patch.rating)
+          : existing.rating,
+      comment:
+        patch.comment !== undefined ? patch.comment.trim() : existing.comment,
+      source:
+        patch.source !== undefined ? patch.source.trim() : existing.source,
+      productId:
+        patch.productId !== undefined
+          ? patch.productId?.trim() || null
+          : existing.productId,
+    })
+    .where(eq(reviews.id, reviewId))
+    .returning();
+
+  return updated ? mapReviewRow(updated) : undefined;
+}
+
+export async function deleteReviewInDb(
+  reviewId: string,
+  database: AppDatabase = defaultDb
+): Promise<boolean> {
+  const deleted = await database
+    .delete(reviews)
+    .where(eq(reviews.id, reviewId))
+    .returning({ id: reviews.id });
+
+  return deleted.length > 0;
 }

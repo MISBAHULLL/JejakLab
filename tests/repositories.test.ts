@@ -2,14 +2,23 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type AppDatabase, createDatabase } from "../src/db/client";
 import {
   createProductInDb,
+  createReviewInDb,
+  createShortInDb,
   createVerifiedOrder,
+  deleteProductInDb,
+  deleteReviewInDb,
+  deleteShortInDb,
   findOrderByCode,
   findPublishedProductBySlug,
   listAllProductsAdmin,
   listPublishedProducts,
   listRecentOrdersAdmin,
+  listReviews,
+  listShorts,
   updateOrderStatusInDb,
   updateProductInDb,
+  updateReviewInDb,
+  updateShortInDb,
 } from "../src/db/repositories";
 import { products } from "../src/db/schema";
 import { CATALOG_SEED } from "../src/domain/catalog/seed";
@@ -89,6 +98,25 @@ async function createTestTables(client: Client) {
       size TEXT NOT NULL,
       unit_price_cents INTEGER NOT NULL,
       quantity INTEGER NOT NULL
+    );
+    CREATE TABLE shorts (
+      id TEXT PRIMARY KEY NOT NULL,
+      product_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      creator_name TEXT NOT NULL,
+      poster_url TEXT NOT NULL,
+      video_url TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE reviews (
+      id TEXT PRIMARY KEY NOT NULL,
+      author_name TEXT NOT NULL,
+      rating INTEGER NOT NULL,
+      comment TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'Verified Buyer',
+      product_id TEXT,
+      created_at TEXT NOT NULL
     );
   `);
 }
@@ -303,5 +331,89 @@ describe("SQLite repositories (:memory:)", () => {
 
     const reloaded = await findOrderByCode("JKL-2026-ADM1", db);
     expect(reloaded?.status).toBe("shipped");
+
+    // Produk yang sudah masuk pesanan tidak boleh di-hard-delete (IN_USE)
+    const blockedDelete = await deleteProductInDb("jkl-001", db);
+    expect(blockedDelete.ok).toBe(false);
+    if (!blockedDelete.ok) {
+      expect(blockedDelete.code).toBe("IN_USE");
+    }
+
+    // Produk tanpa pesanan boleh dihapus bersih
+    const cleanDelete = await deleteProductInDb("jkl-009", db);
+    expect(cleanDelete.ok).toBe(true);
+  });
+
+  it("supports full media/multi-angle product updates plus shorts & reviews CRUD", async () => {
+    const updatedMedia = await updateProductInDb(
+      "jkl-002",
+      {
+        lifestyleImageUrl: "/images/lifestyle/aero-mule-v2.jpg",
+        spotlightVideoUrl: "/images/videos/spotlight-lattice.mp4",
+        tagline: "Sculpted for effortless daily strides.",
+        collections: ["new-in", "in-high-demand"],
+        demandScore: 99,
+        gallery: [
+          { label: "Left Side", imageUrl: "/images/products/aero-mule-v2.png" },
+          { label: "Top View", imageUrl: "/images/gallery/flux-shell-low-top.png" },
+          { label: "Bottom Sole", imageUrl: "/images/gallery/flux-shell-low-bottom.png" },
+        ],
+        sizes: ["UK 6", "UK 7", "UK 8", "UK 9"],
+      },
+      db
+    );
+
+    expect(updatedMedia?.gallery).toHaveLength(3);
+    expect(updatedMedia?.spotlightVideoUrl).toBe(
+      "/images/videos/spotlight-lattice.mp4"
+    );
+    expect(updatedMedia?.collections).toEqual(["new-in", "in-high-demand"]);
+    expect(updatedMedia?.demandScore).toBe(99);
+
+    // Shorts CRUD
+    const createdShort = await createShortInDb(
+      {
+        productId: "jkl-002",
+        title: "Aero Mule — Walk Test",
+        creatorName: "Jejak Studio",
+        posterUrl: "/images/lifestyle/aero-mule-v2.jpg",
+        videoUrl: "/images/videos/wave.mp4",
+      },
+      db
+    );
+    expect((await listShorts(db)).some((s) => s.id === createdShort.id)).toBe(
+      true
+    );
+
+    const editedShort = await updateShortInDb(
+      createdShort.id,
+      { title: "Aero Mule — Updated Cut" },
+      db
+    );
+    expect(editedShort?.title).toBe("Aero Mule — Updated Cut");
+    expect(await deleteShortInDb(createdShort.id, db)).toBe(true);
+
+    // Reviews CRUD
+    const createdReview = await createReviewInDb(
+      {
+        authorName: "Dina Kusuma",
+        rating: 5,
+        comment: "Super comfy right out of the box!",
+        source: "Verified Buyer",
+        productId: "jkl-002",
+      },
+      db
+    );
+    expect(
+      (await listReviews(db)).some((r) => r.id === createdReview.id)
+    ).toBe(true);
+
+    const editedReview = await updateReviewInDb(
+      createdReview.id,
+      { rating: 4, comment: "Updated review text." },
+      db
+    );
+    expect(editedReview?.rating).toBe(4);
+    expect(await deleteReviewInDb(createdReview.id, db)).toBe(true);
   });
 });

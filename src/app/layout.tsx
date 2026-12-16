@@ -22,7 +22,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={spaceGrotesk.variable}>
+    <html
+      lang="id"
+      className={spaceGrotesk.variable}
+      suppressHydrationWarning
+    >
       <body className="min-h-screen font-[family-name:var(--font-space-grotesk)]">
         <SmoothScrollProvider>
           <CartProvider>{children}</CartProvider>
