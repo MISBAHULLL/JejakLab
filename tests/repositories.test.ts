@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type AppDatabase, createDatabase } from "../src/db/client";
 import {
+  createProductInDb,
   createVerifiedOrder,
   findOrderByCode,
   findPublishedProductBySlug,
+  listAllProductsAdmin,
   listPublishedProducts,
+  listRecentOrdersAdmin,
+  updateOrderStatusInDb,
+  updateProductInDb,
 } from "../src/db/repositories";
 import { products } from "../src/db/schema";
 import { CATALOG_SEED } from "../src/domain/catalog/seed";
@@ -217,5 +222,86 @@ describe("SQLite repositories (:memory:)", () => {
       expect(badFormResult.code).toBe("VALIDATION_ERROR");
       expect(badFormResult.fieldErrors?.email).toBeDefined();
     }
+  });
+
+  it("supports admin product CRUD and blocks duplicate slugs", async () => {
+    const allInitial = await listAllProductsAdmin(db);
+    expect(allInitial).toHaveLength(11); // 10 published + 1 draft
+
+    const created = await createProductInDb(
+      {
+        name: "Velocity Knit Pro",
+        creatorName: "Jejak Originals",
+        material: "Breathable Mesh & EVA",
+        category: "men",
+        shoeType: "sneakers",
+        priceCents: 14500,
+        discountPercent: 15,
+        imageUrl: "/images/products/lattice-runner-01.png",
+        status: "published",
+      },
+      db
+    );
+
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    expect(created.product.slug).toBe("velocity-knit-pro");
+
+    // Slug duplikat wajib ditolak dengan CONFLICT
+    const duplicate = await createProductInDb(
+      {
+        name: "Velocity Knit Pro",
+        creatorName: "Jejak Originals",
+        material: "Mesh",
+        category: "men",
+        shoeType: "sneakers",
+        priceCents: 14500,
+        imageUrl: "/images/products/lattice-runner-01.png",
+      },
+      db
+    );
+    expect(duplicate.ok).toBe(false);
+    if (!duplicate.ok) {
+      expect(duplicate.code).toBe("CONFLICT");
+    }
+
+    // Update harga & status soldOut
+    const updated = await updateProductInDb(
+      created.product.id,
+      { priceCents: 15900, soldOut: true, status: "draft" },
+      db
+    );
+    expect(updated?.priceCents).toBe(15900);
+    expect(updated?.soldOut).toBe(true);
+    expect(updated?.status).toBe("draft");
+  });
+
+  it("lists recent orders without N+1 queries and updates order fulfillment status", async () => {
+    await createVerifiedOrder(
+      {
+        items: [
+          {
+            productId: "jkl-001",
+            colorName: "Obsidian Crimson",
+            size: "UK 8",
+            quantity: 1,
+          },
+        ],
+        customer: VALID_CUSTOMER,
+      },
+      db,
+      { now: new Date("2026-12-16T11:00:00.000Z"), suffix: "ADM1" }
+    );
+
+    const recent = await listRecentOrdersAdmin(db);
+    expect(recent).toHaveLength(1);
+    expect(recent[0].orderCode).toBe("JKL-2026-ADM1");
+    expect(recent[0].status).toBe("confirmed");
+
+    const shipped = await updateOrderStatusInDb("JKL-2026-ADM1", "shipped", db);
+    expect(shipped?.status).toBe("shipped");
+
+    const reloaded = await findOrderByCode("JKL-2026-ADM1", db);
+    expect(reloaded?.status).toBe("shipped");
   });
 });

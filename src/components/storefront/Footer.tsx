@@ -103,8 +103,8 @@ export function Footer() {
           {/* Baris Bawah: Kiri (Mini Card Studio + Legal) + Kanan (Logo Besar) */}
           <div className="mt-16 flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
             <div>
-              <a
-                href="#new-in"
+              <Link
+                href="/admin"
                 className="group inline-flex items-center gap-3 rounded-xl border border-neutral-800 bg-[#141416] px-3.5 py-2.5 transition-colors hover:border-neutral-600"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1e1e21] text-accent">
@@ -112,13 +112,13 @@ export function Footer() {
                 </span>
                 <div className="pr-3">
                   <p className="text-[9px] font-medium tracking-[0.16em] uppercase text-neutral-400">
-                    Custom Footwear
+                    Catalog &amp; Orders
                   </p>
                   <p className="text-xs font-semibold text-white">
-                    Start with Studio
+                    Open Studio Admin
                   </p>
                 </div>
-              </a>
+              </Link>
 
               <div className="mt-6 flex flex-wrap items-center gap-5">
                 {LEGAL_LINKS.map((item) => (
