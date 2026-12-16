@@ -56,6 +56,7 @@ export function CartDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Shopping cart"
+      data-lenis-prevent
     >
       {/* Backdrop gelap transparan (klik luar untuk menutup) */}
       <button

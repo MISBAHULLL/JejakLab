@@ -2,10 +2,12 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { MagneticButton } from "@/components/motion/MagneticButton";
 import type { AddToCartInput } from "@/domain/cart/cartService";
 import { getEffectivePriceCents } from "@/domain/catalog/catalogService";
 import {
@@ -16,7 +18,7 @@ import {
 import type { Product } from "@/domain/catalog/types";
 import { ShoeVisual } from "./ShoeVisual";
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 interface HeroShowcaseProps {
   readonly products: readonly Product[];
@@ -29,10 +31,13 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
   const sectionRef = useRef<HTMLElement>(null);
+  const watermarkRef = useRef<HTMLSpanElement>(null);
+  const shoeParallaxRef = useRef<HTMLDivElement>(null);
   const shoeEntranceRef = useRef<HTMLDivElement>(null);
   const shoeActionRef = useRef<HTMLDivElement>(null);
   const floorShadowRef = useRef<HTMLDivElement>(null);
   const specBadgeRef = useRef<HTMLDivElement>(null);
+  const runnerParallaxRef = useRef<HTMLDivElement>(null);
   const runnerRef = useRef<HTMLDivElement>(null);
 
   const safeIndex =
@@ -57,6 +62,40 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
               duration: 0.85,
               ease: "expo.out",
             }
+          );
+        }
+
+        // Scroll-Linked Multi-Layer Depth Parallax saat meninggalkan Hero ke bawah
+        const parallaxTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+
+        if (watermarkRef.current) {
+          parallaxTl.to(
+            watermarkRef.current,
+            { xPercent: 8, y: -64, opacity: 0.4, ease: "none" },
+            0
+          );
+        }
+
+        if (shoeParallaxRef.current) {
+          parallaxTl.to(
+            shoeParallaxRef.current,
+            { y: -48, rotate: 4, ease: "none" },
+            0
+          );
+        }
+
+        if (runnerParallaxRef.current) {
+          parallaxTl.to(
+            runnerParallaxRef.current,
+            { y: -26, x: 24, ease: "none" },
+            0
           );
         }
       });
@@ -304,13 +343,14 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
         {/* Area Tengah: Watermark + Sepatu Studio Levitation + Panel Kontrol */}
         <div className="relative mt-6 grid items-center gap-8 lg:mt-8 lg:grid-cols-12">
           <span
+            ref={watermarkRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none text-center text-[130px] font-black tracking-[0.14em] uppercase text-ink-watermark sm:text-[200px] lg:text-[240px]"
+            className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none text-center text-[130px] font-black tracking-[0.14em] uppercase text-ink-watermark will-change-transform sm:text-[200px] lg:text-[240px]"
           >
             JEJAK
           </span>
 
-          {/* Interactive Studio Stage: Hover Levitation + Click Cushion Bounce */}
+          {/* Interactive Studio Stage: Scroll Parallax + Entrance + Hover Levitation + Click Bounce */}
           <div
             onPointerEnter={handleShoeHoverEnter}
             onPointerLeave={handleShoeHoverLeave}
@@ -318,21 +358,27 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
             role="presentation"
             className="relative z-10 flex flex-col items-center justify-center py-4 lg:col-span-7 cursor-pointer select-none"
           >
-            {/* Layer 1: GSAP Editorial Focus-Pull entrance */}
-            <div ref={shoeEntranceRef} className="flex w-full justify-center">
-              {/* Layer 2: GSAP Studio Levitation hover & Cushion Bounce click */}
-              <div
-                ref={shoeActionRef}
-                className="flex w-full justify-center will-change-transform"
-              >
-                {/* Layer 3: React Size scale + Colorway filter */}
-                <ShoeVisual
-                  imageUrl={activeColor.imageUrl ?? activeProduct.imageUrl}
-                  previewFilter={activeColor.previewFilter}
-                  scale={previewScale}
-                  label={`${activeProduct.name} - ${activeColor.name}`}
-                  size="hero"
-                />
+            {/* Layer 0: GSAP Scroll-Linked Depth Parallax */}
+            <div
+              ref={shoeParallaxRef}
+              className="flex w-full justify-center will-change-transform"
+            >
+              {/* Layer 1: GSAP Editorial Focus-Pull entrance */}
+              <div ref={shoeEntranceRef} className="flex w-full justify-center">
+                {/* Layer 2: GSAP Studio Levitation hover & Cushion Bounce click */}
+                <div
+                  ref={shoeActionRef}
+                  className="flex w-full justify-center will-change-transform"
+                >
+                  {/* Layer 3: React Size scale + Colorway filter */}
+                  <ShoeVisual
+                    imageUrl={activeColor.imageUrl ?? activeProduct.imageUrl}
+                    previewFilter={activeColor.previewFilter}
+                    scale={previewScale}
+                    label={`${activeProduct.name} - ${activeColor.name}`}
+                    size="hero"
+                  />
+                </div>
               </div>
             </div>
 
@@ -418,23 +464,25 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
                 ) : null}
               </div>
 
-              <button
-                type="button"
-                disabled={activeProduct.soldOut}
-                onClick={() =>
-                  onAddToCart({
-                    productId: activeProduct.id,
-                    productName: activeProduct.name,
-                    imageUrl: activeColor.imageUrl ?? activeProduct.imageUrl,
-                    colorName: activeColor.name,
-                    size: activeSize,
-                    unitPriceCents: effectivePrice,
-                  })
-                }
-                className="min-w-[168px] rounded-xl bg-cta px-8 py-4 text-sm font-semibold text-cta-ink transition-all duration-200 hover:-translate-y-0.5 hover:bg-cta-hover active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-              >
-                {activeProduct.soldOut ? "Sold Out" : "Add to Cart"}
-              </button>
+              <MagneticButton>
+                <button
+                  type="button"
+                  disabled={activeProduct.soldOut}
+                  onClick={() =>
+                    onAddToCart({
+                      productId: activeProduct.id,
+                      productName: activeProduct.name,
+                      imageUrl: activeColor.imageUrl ?? activeProduct.imageUrl,
+                      colorName: activeColor.name,
+                      size: activeSize,
+                      unitPriceCents: effectivePrice,
+                    })
+                  }
+                  className="min-w-[168px] rounded-xl bg-cta px-8 py-4 text-sm font-semibold text-cta-ink transition-colors duration-200 hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                >
+                  {activeProduct.soldOut ? "Sold Out" : "Add to Cart"}
+                </button>
+              </MagneticButton>
 
               <Link
                 href={`/products/${activeProduct.slug}`}
@@ -449,19 +497,21 @@ export function HeroShowcase({ products, onAddToCart }: HeroShowcaseProps) {
 
         {/* Area Bawah: Dipisah — Layer Independen 3D Pelari vs Flow Tetap Indikator + 4 Kartu Pastel */}
         <div className="relative mt-10 lg:mt-14 lg:min-h-[240px]">
-          {/* Layer Independen: 3D Pelari (tidak ikut mengubah ukuran/posisi kartu) */}
+          {/* Layer Independen: 3D Pelari dengan Scroll Parallax wrapper terpisah */}
           <div
-            ref={runnerRef}
-            className="pointer-events-none relative mx-auto mb-6 flex justify-center lg:absolute lg:-bottom-6 lg:left-0 lg:z-20 lg:mb-0 lg:block"
+            ref={runnerParallaxRef}
+            className="pointer-events-none relative mx-auto mb-6 flex justify-center will-change-transform lg:absolute lg:-bottom-6 lg:left-0 lg:z-20 lg:mb-0 lg:block"
           >
-            <Image
-              src="/images/hero/3d_pelari.png"
-              alt="JejakLab 3D Runner"
-              width={380}
-              height={380}
-              preload
-              className="pointer-events-auto h-64 w-64 object-contain drop-shadow-[0_22px_26px_rgba(0,0,0,0.18)] transition-transform duration-300 hover:translate-x-1 sm:h-72 sm:w-72 lg:h-[330px] lg:w-[330px]"
-            />
+            <div ref={runnerRef}>
+              <Image
+                src="/images/hero/3d_pelari.png"
+                alt="JejakLab 3D Runner"
+                width={380}
+                height={380}
+                preload
+                className="pointer-events-auto h-64 w-64 object-contain drop-shadow-[0_22px_26px_rgba(0,0,0,0.18)] transition-transform duration-300 hover:translate-x-1 sm:h-72 sm:w-72 lg:h-[330px] lg:w-[330px]"
+              />
+            </div>
           </div>
 
           {/* Flow Terpisah & Stabil: Indikator Slide + 4 Kartu Pastel */}

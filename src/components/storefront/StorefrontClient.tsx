@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
+import { ScrollRevealSection } from "@/components/motion/ScrollRevealSection";
 import {
   getMostPopularSpotlight,
   selectCatalogProducts,
@@ -102,25 +103,29 @@ export function StorefrontClient({
         <HeroShowcase products={heroProducts} onAddToCart={addItem} />
 
         {/* Sub-Unit 2B.1: Reusable Carousels (New In & In High Demand) */}
-        <ProductCarouselSection
-          id="new-in"
-          title="New In"
-          subtitle="Fresh Seasonal Drops"
-          products={newInProducts}
-          variant="studio"
-          onSelectProduct={handleSelectFromCarousel}
-        />
+        <ScrollRevealSection variant="fade-up">
+          <ProductCarouselSection
+            id="new-in"
+            title="New In"
+            subtitle="Fresh Seasonal Drops"
+            products={newInProducts}
+            variant="studio"
+            onSelectProduct={handleSelectFromCarousel}
+          />
+        </ScrollRevealSection>
 
-        <ProductCarouselSection
-          id="in-high-demand"
-          title="In High Demand"
-          subtitle="Most Wanted Silhouettes"
-          products={highDemandProducts}
-          variant="editorial"
-          onSelectProduct={handleSelectFromCarousel}
-        />
+        <ScrollRevealSection variant="fade-up">
+          <ProductCarouselSection
+            id="in-high-demand"
+            title="In High Demand"
+            subtitle="Most Wanted Silhouettes"
+            products={highDemandProducts}
+            variant="editorial"
+            onSelectProduct={handleSelectFromCarousel}
+          />
+        </ScrollRevealSection>
 
-        {/* Sub-Unit 2B.2: KPI Spotlight Banner */}
+        {/* Sub-Unit 2B.2: KPI Spotlight Banner (memiliki Scroll-Scrubbed Cinema Expand sendiri) */}
         {spotlightProduct && (
           <PopularSpotlightBanner
             product={spotlightProduct}
@@ -129,42 +134,52 @@ export function StorefrontClient({
         )}
 
         {/* Sub-Unit 2B.3: Leaderboard 3 Kolom (Top Men | Top Women | Top Kids) */}
-        <TopCategoryLeaderboard
-          products={products}
-          onSelectProduct={handleSelectFromCarousel}
-          onSelectCategory={handleSelectCategoryAndScroll}
-        />
+        <ScrollRevealSection variant="stagger" staggerSelector=".grid > div">
+          <TopCategoryLeaderboard
+            products={products}
+            onSelectProduct={handleSelectFromCarousel}
+            onSelectCategory={handleSelectCategoryAndScroll}
+          />
+        </ScrollRevealSection>
 
         {/* Sub-Unit 2B.4: Everyday Slides + Perfect Fit Reviews */}
-        <ProductCarouselSection
-          id="everyday-slides"
-          title="Everyday Slides"
-          subtitle="Easy Slip-On Comfort"
-          products={everydaySlides}
-          variant="studio"
-          onSelectProduct={handleSelectFromCarousel}
-        />
+        <ScrollRevealSection variant="fade-up">
+          <ProductCarouselSection
+            id="everyday-slides"
+            title="Everyday Slides"
+            subtitle="Easy Slip-On Comfort"
+            products={everydaySlides}
+            variant="studio"
+            onSelectProduct={handleSelectFromCarousel}
+          />
+        </ScrollRevealSection>
 
-        <TestimonialsSection reviews={reviews} />
+        <ScrollRevealSection variant="stagger" staggerSelector="article">
+          <TestimonialsSection reviews={reviews} />
+        </ScrollRevealSection>
 
-        {/* Sub-Unit 2B.5: Jejak Shorts (4 kartu video vertikal 9:16) */}
+        {/* Sub-Unit 2B.5: Jejak Shorts (memiliki Curtain Reveal + Alternating Parallax sendiri) */}
         <ShortsShowcaseSection
           shorts={shorts}
           onSelectProductId={handleSelectProductById}
         />
 
         {/* Sub-Unit 2B.6: Styles under $120 + Footer */}
-        <ProductCarouselSection
-          id="under-120"
-          title="Styles under $120"
-          subtitle="Accessible Everyday Drops"
-          products={under120Products}
-          variant="studio"
-          onSelectProduct={handleSelectFromCarousel}
-        />
+        <ScrollRevealSection variant="fade-up">
+          <ProductCarouselSection
+            id="under-120"
+            title="Styles under $120"
+            subtitle="Accessible Everyday Drops"
+            products={under120Products}
+            variant="studio"
+            onSelectProduct={handleSelectFromCarousel}
+          />
+        </ScrollRevealSection>
       </main>
 
-      <Footer />
+      <ScrollRevealSection variant="fade-up">
+        <Footer />
+      </ScrollRevealSection>
 
       {/* Unit 2D: Slide-Over Mega Menu (Sidebar Extended) */}
       <SidebarMenu

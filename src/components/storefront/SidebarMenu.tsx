@@ -172,6 +172,7 @@ export function SidebarMenu({
       role="dialog"
       aria-modal="true"
       aria-label="Catalog navigation menu"
+      data-lenis-prevent
     >
       {/* Backdrop gelap transparan */}
       <button

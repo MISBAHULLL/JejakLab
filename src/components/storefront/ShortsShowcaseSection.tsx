@@ -1,9 +1,14 @@
 "use client";
 
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
 import Image from "next/image";
 import { type MouseEvent, useRef, useState } from "react";
 import type { ShortReel } from "@/domain/catalog/types";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 interface ShortsShowcaseSectionProps {
   readonly shorts: readonly ShortReel[];
@@ -115,18 +120,82 @@ export function ShortsShowcaseSection({
   shorts,
   onSelectProductId,
 }: ShortsShowcaseSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      // 1. Curtain Clip-Path Reveal sekali saat section masuk viewport
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.from(".short-curtain-card", {
+          clipPath: "inset(22% 0% 0% 0% round 16px)",
+          y: 44,
+          opacity: 0,
+          duration: 0.88,
+          stagger: 0.1,
+          ease: "expo.out",
+          clearProps: "clipPath,transform,opacity",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 84%",
+            once: true,
+          },
+        });
+      });
+
+      // 2. Alternating Column Velocity Parallax di layar desktop (kolom ganjil vs genap berlawanan arah)
+      mm.add(
+        "(prefers-reduced-motion: no-preference) and (min-width: 1024px)",
+        () => {
+          gsap.fromTo(
+            ".short-col-odd",
+            { y: 20 },
+            {
+              y: -20,
+              ease: "none",
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 1,
+              },
+            }
+          );
+
+          gsap.fromTo(
+            ".short-col-even",
+            { y: -20 },
+            {
+              y: 20,
+              ease: "none",
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 1,
+              },
+            }
+          );
+        }
+      );
+    },
+    { scope: sectionRef }
+  );
+
   if (shorts.length === 0) {
     return null;
   }
 
   return (
     <section
+      ref={sectionRef}
       id="jejak-shorts"
       aria-label="Jejak Shorts video reels"
-      className="bg-surface py-12"
+      className="bg-surface py-14"
     >
       <div className="site-container">
-        <div className="mb-6">
+        <div className="mb-8">
           <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-ink-muted">
             Motion Lookbook · Reels
           </p>
@@ -135,14 +204,17 @@ export function ShortsShowcaseSection({
           </h2>
         </div>
 
-        {/* Grid 4 Kolom Vertikal ala Zeller Shorts */}
+        {/* Grid 4 Kolom Vertikal dengan Alternating Scroll Parallax */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {shorts.map((short) => (
-            <ShortReelCard
+          {shorts.map((short, index) => (
+            <div
               key={short.id}
-              short={short}
-              onSelect={onSelectProductId}
-            />
+              className={`short-curtain-card will-change-transform ${
+                index % 2 === 0 ? "short-col-odd" : "short-col-even"
+              }`}
+            >
+              <ShortReelCard short={short} onSelect={onSelectProductId} />
+            </div>
           ))}
         </div>
       </div>
