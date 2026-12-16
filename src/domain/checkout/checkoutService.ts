@@ -69,7 +69,7 @@ export function validateCheckoutForm(
   }
 
   if (!EMAIL_PATTERN.test(input.email.trim())) {
-    errors.email = "Enter a valid email address for print status updates.";
+    errors.email = "Enter a valid email address for order status updates.";
   }
 
   if (input.addressLine.trim().length < 5) {
@@ -95,7 +95,7 @@ export function validateCheckoutForm(
  * Mengevaluasi kode promo terhadap subtotal (integer cents).
  * Kode didukung:
  * - JEJAK10    -> diskon 10%
- * - FIRSTPRINT -> diskon flat $20 ($20 = 2000 cents, tidak melebihi subtotal)
+ * - FIRSTORDER -> diskon flat $20 ($20 = 2000 cents, tidak melebihi subtotal)
  */
 export function evaluatePromoCode(
   subtotalCents: number,
@@ -123,9 +123,9 @@ export function evaluatePromoCode(
     };
   }
 
-  if (normalized === "FIRSTPRINT") {
+  if (normalized === "FIRSTORDER") {
     return {
-      appliedCode: "FIRSTPRINT",
+      appliedCode: "FIRSTORDER",
       discountCents: Math.min(subtotalCents, 2000),
       message: null,
     };
@@ -134,7 +134,7 @@ export function evaluatePromoCode(
   return {
     appliedCode: null,
     discountCents: 0,
-    message: `Promo code "${normalized}" is not valid. Try JEJAK10 or FIRSTPRINT.`,
+    message: `Promo code "${normalized}" is not valid. Try JEJAK10 or FIRSTORDER.`,
   };
 }
 
@@ -188,7 +188,7 @@ export function buildOrderRecord(
     createdAt: now.toISOString(),
     estimatedDeliveryLabel:
       customer.shippingMethod === "express"
-        ? "3–4 Business Days (Priority Print)"
+        ? "3–4 Business Days (Express Delivery)"
         : "5–8 Business Days (Standard Worldwide)",
     items: items.map((item) => ({ ...item })),
     customer: {

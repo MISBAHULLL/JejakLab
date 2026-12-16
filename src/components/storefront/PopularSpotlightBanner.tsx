@@ -19,7 +19,7 @@ export function PopularSpotlightBanner({
 
   const fallbackImage = product.lifestyleImageUrl ?? product.imageUrl;
   const tagline =
-    product.tagline ?? `${product.material}. Printed by JejakLab.`;
+    product.tagline ?? `${product.material}. Crafted by JejakLab.`;
 
   function handleTogglePlayback() {
     const video = videoRef.current;

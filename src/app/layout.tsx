@@ -10,9 +10,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "JejakLab — 3D Printed Footwear Lab",
+  title: "JejakLab — Modern Footwear Store",
   description:
-    "Platform showcase dan katalog footwear cetak 3D bergaya industrial-minimalis.",
+    "Platform showcase dan katalog footwear modern bergaya industrial-minimalis.",
 };
 
 export default function RootLayout({

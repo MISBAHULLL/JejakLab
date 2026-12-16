@@ -105,7 +105,7 @@ export function StorefrontClient({
         <ProductCarouselSection
           id="new-in"
           title="New In"
-          subtitle="Fresh 3D Printed Drops"
+          subtitle="Fresh Seasonal Drops"
           products={newInProducts}
           variant="studio"
           onSelectProduct={handleSelectFromCarousel}
@@ -157,7 +157,7 @@ export function StorefrontClient({
         <ProductCarouselSection
           id="under-120"
           title="Styles under $120"
-          subtitle="Accessible 3D Printed Drops"
+          subtitle="Accessible Everyday Drops"
           products={under120Products}
           variant="studio"
           onSelectProduct={handleSelectFromCarousel}

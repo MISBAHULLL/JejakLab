@@ -99,8 +99,8 @@ export function CartDrawer({
                 Your bag is empty
               </p>
               <p className="mt-1 max-w-xs text-xs text-ink-muted">
-                Pilih warna dan ukuran sepatu cetak 3D favoritmu di Hero lalu
-                klik Add to Cart.
+                Pilih warna dan ukuran sepatu favoritmu di katalog lalu klik Add
+                to Cart.
               </p>
               <button
                 type="button"

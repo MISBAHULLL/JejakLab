@@ -750,39 +750,40 @@ export function ProductDetailClient({
                 </button>
               </div>
 
-              {/* Info Print & Estimasi Pengiriman */}
+              {/* Info Estimasi Pengiriman */}
               <div className="flex items-center justify-between text-[11px] font-medium text-ink-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <Truck className="h-3.5 w-3.5 text-ink" />
-                  Estimated Print & Delivery
+                  Estimated Delivery
                 </span>
                 <span className="font-bold text-ink">5–8 Days</span>
               </div>
 
-              {/* JejakLab 3-Step Fit Promise */}
+              {/* JejakLab Fit Guarantee */}
               <div className="rounded-2xl border border-line bg-surface p-5">
                 <div className="flex items-center gap-2 text-xs font-bold text-ink">
                   <ShieldCheck className="h-4 w-4 text-accent" />
-                  <span>JejakLab Perfect Fit Promise</span>
+                  <span>JejakLab Fit Guarantee</span>
                 </div>
                 <ol className="mt-3 space-y-2 text-[11px] leading-relaxed text-ink-muted">
                   <li>
-                    <strong className="text-ink">1.</strong> Printed on demand
-                    with <strong className="text-ink">{product.material}</strong>.
+                    <strong className="text-ink">1.</strong> Crafted with{" "}
+                    <strong className="text-ink">{product.material}</strong> for
+                    everyday durability.
                   </li>
                   <li>
-                    <strong className="text-ink">2.</strong> Test indoors with
-                    zero-seam breathable comfort.
+                    <strong className="text-ink">2.</strong> Test indoors for
+                    full breathable comfort.
                   </li>
                   <li>
-                    <strong className="text-ink">3.</strong> Free reprint
-                    adjustment if the fit isn&apos;t exact.
+                    <strong className="text-ink">3.</strong> Free size exchange
+                    within 14 days if the fit isn&apos;t right.
                   </li>
                 </ol>
                 <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-3 text-[11px] text-ink-muted">
                   <Layers className="h-3.5 w-3.5 text-ink" />
                   <span>
-                    100% Monomaterial Recyclable · Released {product.releasedAt}
+                    Quality Checked · Released {product.releasedAt}
                   </span>
                 </div>
               </div>

@@ -63,7 +63,7 @@ export function Footer() {
                 Shipping worldwide
               </h2>
               <p className="mt-1.5 text-[10px] tracking-[0.14em] uppercase text-neutral-400">
-                Printed on demand by JejakLab Footwear Lab Inc.
+                Crafted &amp; shipped worldwide by JejakLab Footwear Inc.
               </p>
             </div>
 

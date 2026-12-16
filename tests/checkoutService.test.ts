@@ -100,7 +100,7 @@ describe("evaluatePromoCode & calculateCheckoutPricing", () => {
     expect(pricing.promoError).toBeNull();
   });
 
-  it("caps FIRSTPRINT flat discount so total never goes negative", () => {
+  it("caps FIRSTORDER flat discount so total never goes negative", () => {
     const cheapItem: readonly CartItem[] = [
       { ...SAMPLE_ITEMS[0], unitPriceCents: 1500, quantity: 1 },
     ];
@@ -108,12 +108,12 @@ describe("evaluatePromoCode & calculateCheckoutPricing", () => {
     const pricing = calculateCheckoutPricing(
       cheapItem,
       "standard",
-      "FIRSTPRINT"
+      "FIRSTORDER"
     );
 
     expect(pricing.discountCents).toBe(1500);
     expect(pricing.totalCents).toBe(0);
-    expect(pricing.appliedPromoCode).toBe("FIRSTPRINT");
+    expect(pricing.appliedPromoCode).toBe("FIRSTORDER");
   });
 
   it("returns a helpful error message for unknown promo codes", () => {

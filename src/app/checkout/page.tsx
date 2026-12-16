@@ -4,7 +4,7 @@ import { CheckoutClient } from "@/components/checkout/CheckoutClient";
 export const metadata: Metadata = {
   title: "Checkout — JejakLab",
   description:
-    "Complete your custom 3D-printed footwear order and 3D foot fit profile.",
+    "Complete your footwear order, shipping details, and fit preference.",
   robots: {
     index: false,
     follow: false,
