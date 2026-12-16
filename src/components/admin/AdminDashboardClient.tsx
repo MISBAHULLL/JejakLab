@@ -8,6 +8,7 @@ import {
   Film,
   Image as ImageIcon,
   Loader2,
+  LogOut,
   Plus,
   SlidersHorizontal,
   Star,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { ThemeToggle } from "@/components/storefront/ThemeToggle";
 import { getEffectivePriceCents } from "@/domain/catalog/catalogService";
@@ -33,6 +35,7 @@ import type { OrderRecord, OrderStatus } from "@/domain/checkout/checkoutService
 import { ProductStudioModal } from "./ProductStudioModal";
 
 interface AdminDashboardClientProps {
+  readonly adminEmail: string;
   readonly initialProducts: readonly Product[];
   readonly initialShorts: readonly ShortReel[];
   readonly initialReviews: readonly CustomerReview[];
@@ -101,11 +104,13 @@ async function uploadMedia(
 }
 
 export function AdminDashboardClient({
+  adminEmail,
   initialProducts,
   initialShorts,
   initialReviews,
   initialOrders,
 }: AdminDashboardClientProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("products");
   const [productList, setProductList] =
     useState<readonly Product[]>(initialProducts);
@@ -153,6 +158,17 @@ export function AdminDashboardClient({
   const totalRevenueCents = orderList
     .filter((o) => o.status !== "cancelled")
     .reduce((sum, o) => sum + o.pricing.totalCents, 0);
+
+  async function handleSignOut() {
+    setBusyKey("sign-out");
+    try {
+      await fetch("/api/admin/auth/logout", { method: "POST" });
+      router.replace("/admin/login");
+      router.refresh();
+    } finally {
+      setBusyKey(null);
+    }
+  }
 
   async function handleQuickUpload(
     event: ChangeEvent<HTMLInputElement>,
@@ -483,12 +499,24 @@ export function AdminDashboardClient({
           </div>
 
           <div className="flex items-center gap-3">
+            <span className="hidden text-[11px] font-medium text-ink-muted md:inline">
+              {adminEmail}
+            </span>
             <Link
               href="/orders"
               className="hidden rounded-full border border-line bg-surface-subtle px-3.5 py-1.5 text-[11px] font-bold tracking-[0.12em] uppercase text-ink transition-colors hover:border-accent hover:text-accent sm:inline-flex"
             >
               Track Orders
             </Link>
+            <button
+              type="button"
+              disabled={busyKey === "sign-out"}
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-subtle px-3.5 py-1.5 text-[11px] font-bold tracking-[0.12em] uppercase text-ink transition-colors hover:border-red-500 hover:text-red-500 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
             <ThemeToggle />
           </div>
         </div>

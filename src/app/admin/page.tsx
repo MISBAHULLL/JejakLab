@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import {
   listAllProductsAdmin,
@@ -6,6 +8,10 @@ import {
   listReviews,
   listShorts,
 } from "@/db/repositories";
+import {
+  ADMIN_SESSION_COOKIE,
+  verifyAdminSessionToken,
+} from "@/domain/auth/adminSession";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +26,16 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
+  // Layer 2 (Defense in Depth): verifikasi sesi langsung di Server Component sebelum query DB
+  const cookieStore = await cookies();
+  const session = await verifyAdminSessionToken(
+    cookieStore.get(ADMIN_SESSION_COOKIE)?.value
+  );
+
+  if (!session) {
+    redirect("/admin/login");
+  }
+
   const [products, shorts, reviews, orders] = await Promise.all([
     listAllProductsAdmin(),
     listShorts(),
@@ -29,6 +45,7 @@ export default async function AdminPage() {
 
   return (
     <AdminDashboardClient
+      adminEmail={session.email}
       initialProducts={products}
       initialShorts={shorts}
       initialReviews={reviews}
