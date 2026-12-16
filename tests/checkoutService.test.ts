@@ -39,9 +39,8 @@ const VALID_FORM: CheckoutFormInput = {
   city: "Jakarta Selatan",
   postalCode: "12730",
   country: "Indonesia",
-  footWidth: "standard",
   shippingMethod: "standard",
-  fitNotes: "Slightly wide forefoot",
+  deliveryNotes: "Leave with building security",
 };
 
 describe("validateCheckoutForm", () => {

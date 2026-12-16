@@ -10,9 +10,7 @@ import {
   Plus,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Tag,
-  Truck,
   X,
 } from "lucide-react";
 import Image from "next/image";
@@ -26,7 +24,6 @@ import {
   type CheckoutFormInput,
   type CheckoutValidationErrors,
   EXPRESS_SHIPPING_CENTS,
-  type FootWidthProfile,
   type OrderRecord,
   type ShippingMethod,
   buildOrderRecord,
@@ -41,67 +38,42 @@ const INITIAL_FORM: CheckoutFormInput = {
   city: "",
   postalCode: "",
   country: "Indonesia",
-  footWidth: "standard",
   shippingMethod: "standard",
-  fitNotes: "",
+  deliveryNotes: "",
 };
-
-const FOOT_WIDTH_PROFILES: readonly {
-  readonly value: FootWidthProfile;
-  readonly label: string;
-  readonly code: string;
-  readonly hint: string;
-  readonly gradientClass: string;
-}[] = [
-  {
-    value: "narrow",
-    label: "Narrow Fit",
-    code: "FIT-NRW · 01",
-    hint: "Snug heel & sleek midfoot support",
-    gradientClass: "from-[#2e1065] via-[#5b21b6] to-[#1e1b4b]",
-  },
-  {
-    value: "standard",
-    label: "Standard Fit",
-    code: "FIT-STD · 02",
-    hint: "Balanced everyday comfort fit",
-    gradientClass: "from-[#3b0764] via-[#7c3aed] to-[#17092b]",
-  },
-  {
-    value: "wide",
-    label: "Wide Fit",
-    code: "FIT-WDE · 03",
-    hint: "Extra forefoot flex & roomy toe box",
-    gradientClass: "from-[#1e1b4b] via-[#6d28d9] to-[#4c1d95]",
-  },
-];
 
 const SHIPPING_OPTIONS: readonly {
   readonly value: ShippingMethod;
   readonly label: string;
+  readonly passTitle: string;
+  readonly badge: string;
   readonly arrivalWindow: string;
   readonly priceLabel: string;
 }[] = [
   {
     value: "standard",
     label: "Standard",
+    passTitle: "Standard Shipping",
+    badge: "FREE · 5–8 DAYS",
     arrivalWindow: "Arrives in 5–8 Business Days · Standard Worldwide Shipping",
     priceLabel: "Free",
   },
   {
     value: "express",
     label: "Express",
+    passTitle: "Express Delivery",
+    badge: "PRIORITY · 3–4 DAYS",
     arrivalWindow: "Arrives in 3–4 Business Days · Express Delivery",
     priceLabel: formatUsdFromCents(EXPRESS_SHIPPING_CENTS),
   },
 ];
 
 export function CheckoutClient() {
-  const { items, updateQuantity, clearCart } = useCart();
+  const { items, summary, updateQuantity, clearCart } = useCart();
 
   const [form, setForm] = useState<CheckoutFormInput>(INITIAL_FORM);
   const [errors, setErrors] = useState<CheckoutValidationErrors>({});
-  const [saveFitProfile, setSaveFitProfile] = useState(true);
+  const [saveShippingDetails, setSaveShippingDetails] = useState(true);
   const [promoDraft, setPromoDraft] = useState("");
   const [submittedPromo, setSubmittedPromo] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(
@@ -115,11 +87,6 @@ export function CheckoutClient() {
     submittedPromo
   );
 
-  const activeFitIndex = Math.max(
-    0,
-    FOOT_WIDTH_PROFILES.findIndex((p) => p.value === form.footWidth)
-  );
-  const activeFit = FOOT_WIDTH_PROFILES[activeFitIndex];
   const activeShipping =
     SHIPPING_OPTIONS.find((s) => s.value === form.shippingMethod) ??
     SHIPPING_OPTIONS[0];
@@ -165,6 +132,10 @@ export function CheckoutClient() {
     clearCart();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  const destinationLabel = [form.city.trim(), form.country.trim()]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div className="min-h-screen bg-surface text-ink">
@@ -260,22 +231,22 @@ export function CheckoutClient() {
 
                 <div className="rounded-xl border border-line bg-surface p-4">
                   <p className="text-[10px] font-bold tracking-[0.18em] uppercase text-ink-muted">
-                    Foot Width Fit
+                    Delivery Method &amp; Notes
                   </p>
-                  <p className="mt-2 text-sm font-semibold capitalize text-ink">
-                    {confirmedOrder.customer.footWidth} Fit
+                  <p className="mt-2 text-sm font-semibold text-ink">
+                    {confirmedOrder.estimatedDeliveryLabel}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-muted">
-                    {confirmedOrder.customer.fitNotes
-                      ? `Notes: "${confirmedOrder.customer.fitNotes}"`
-                      : "Standard arch & heel comfort fit"}
+                    {confirmedOrder.customer.deliveryNotes
+                      ? `Notes: "${confirmedOrder.customer.deliveryNotes}"`
+                      : "Standard doorstep delivery"}
                   </p>
                 </div>
               </div>
 
               <div className="mt-6 rounded-xl border border-line bg-surface p-5">
                 <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted">
-                  Ordered Silhouettes
+                  Ordered Items
                 </p>
 
                 <ul className="mt-4 divide-y divide-line">
@@ -382,9 +353,9 @@ export function CheckoutClient() {
             </Link>
           </div>
         ) : (
-          /* STATE 3: Editorial Split Layout sejajar penuh (Kiri: ORDER Table & Summary Box | Kanan: 3D Fit Pass + Underline Form + PURCHASE) */
+          /* STATE 3: Editorial Split Layout sejajar penuh (Kiri: ORDER Table & Summary Box | Kanan: Obsidian-Purple Shipping Pass + Underline Form + Place Order) */
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
-            {/* KOLOM KIRI (7 kolom): Giant "ORDER" + Tabel Item Interaktif + Box Total & Delivery sejajar di bawah */}
+            {/* KOLOM KIRI (7 kolom): Giant "ORDER" + Tabel Item Interaktif + Box Total & Promo sejajar di bawah */}
             <section className="flex flex-col justify-between lg:col-span-7">
               <div>
                 <h1 className="text-4xl font-black tracking-[0.3em] uppercase text-ink sm:text-5xl">
@@ -429,7 +400,6 @@ export function CheckoutClient() {
 
                       {/* Kolom 2–4: Quantity Pill, Size Pill, Price Pill */}
                       <div className="flex items-center justify-between gap-3 sm:contents">
-                        {/* Quantity Stepper Pill (- 1 +) */}
                         <div className="flex justify-center">
                           <div className="inline-flex items-center rounded-lg border border-line bg-surface-subtle">
                             <button
@@ -458,14 +428,12 @@ export function CheckoutClient() {
                           </div>
                         </div>
 
-                        {/* Size Pill */}
                         <div className="flex justify-center">
                           <span className="inline-flex h-9 min-w-[68px] items-center justify-center rounded-lg border border-line bg-surface-subtle px-3 text-xs font-semibold text-ink">
                             {item.size}
                           </span>
                         </div>
 
-                        {/* Price Pill */}
                         <div className="flex justify-end">
                           <span className="inline-flex h-9 min-w-[84px] items-center justify-center rounded-lg border border-line bg-surface-subtle px-3 text-xs font-bold text-ink">
                             {formatUsdFromCents(
@@ -479,35 +447,16 @@ export function CheckoutClient() {
                 </ul>
               </div>
 
-              {/* Box Bawah Kiri: Estimasi Tiba + Pilih Pengiriman + Promo + Total & Delivery */}
+              {/* Box Bawah Kiri: Estimasi Tiba + Promo Code Box + Total & Delivery */}
               <div className="mt-8 rounded-xl border border-line bg-surface-subtle/40 p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
                   <p className="text-sm font-semibold text-ink">
                     {activeShipping.arrivalWindow}
                   </p>
-
-                  {/* Switch Cepat Standard / Express */}
-                  <div className="inline-flex rounded-lg border border-line bg-surface p-0.5">
-                    {SHIPPING_OPTIONS.map((option) => {
-                      const isSelected = form.shippingMethod === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          onClick={() =>
-                            updateField("shippingMethod", option.value)
-                          }
-                          className={`rounded-md px-3 py-1 text-[11px] font-bold tracking-[0.08em] uppercase transition-colors cursor-pointer ${
-                            isSelected
-                              ? "bg-accent text-accent-ink"
-                              : "text-ink-muted hover:text-ink"
-                          }`}
-                        >
-                          {option.label} · {option.priceLabel}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <span className="text-xs font-semibold text-ink-muted">
+                    {summary.totalItems}{" "}
+                    {summary.totalItems === 1 ? "pair" : "pairs"}
+                  </span>
                 </div>
 
                 {/* Box Input Kode Promo + Quick Voucher Chips */}
@@ -539,7 +488,6 @@ export function CheckoutClient() {
                     </button>
                   </div>
 
-                  {/* Quick-Apply Chips & Status Promo */}
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
                       <span>Available:</span>
@@ -632,7 +580,7 @@ export function CheckoutClient() {
               </div>
             </section>
 
-            {/* KOLOM KANAN (5 kolom): Elevated Panel + 3D Fit Blueprint Pass + Underline Form + Detached PURCHASE sejajar bawah */}
+            {/* KOLOM KANAN (5 kolom): Elevated Panel + Obsidian Black & Purple Accent Shipping Pass + Underline Form */}
             <aside className="flex flex-col lg:col-span-5">
               <form
                 id="checkout-form"
@@ -641,112 +589,141 @@ export function CheckoutClient() {
                 className="flex flex-1 flex-col justify-between rounded-2xl border border-line bg-surface-subtle p-6 sm:p-7"
               >
                 <div>
-                  {/* 3D Foot Fit Profile Selector (menggantikan Payment Method dengan konten asli JejakLab) */}
+                  {/* Delivery Method Selector */}
                   <div>
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-bold tracking-[0.16em] uppercase text-ink">
-                        Foot Width Fit
+                        Delivery Method
                       </p>
                       <span className="text-[11px] font-semibold text-accent">
-                        {activeFit.label}
+                        {activeShipping.priceLabel}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-ink-muted">
-                      Choose the shoe width that feels most comfortable without
-                      changing UK length.
-                    </p>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      {FOOT_WIDTH_PROFILES.map((profile) => {
-                        const isSelected = form.footWidth === profile.value;
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {SHIPPING_OPTIONS.map((option) => {
+                        const isSelected = form.shippingMethod === option.value;
                         return (
                           <button
-                            key={profile.value}
+                            key={option.value}
                             type="button"
                             onClick={() =>
-                              updateField("footWidth", profile.value)
+                              updateField("shippingMethod", option.value)
                             }
-                            className={`flex h-9 items-center justify-center rounded-md border px-2 text-[11px] font-extrabold tracking-wide transition-all cursor-pointer ${
+                            className={`flex h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-[11px] font-extrabold tracking-wide transition-all cursor-pointer ${
                               isSelected
                                 ? "border-accent bg-accent text-accent-ink shadow-xs"
                                 : "border-line bg-surface text-ink hover:border-ink/50"
                             }`}
                           >
-                            {profile.label.replace(" Fit", "")}
+                            <span>{option.label}</span>
+                            <span className="opacity-75">·</span>
+                            <span>{option.priceLabel}</span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Metallic Strong Electric Purple 3D Fit Blueprint Pass */}
-                  <div
-                    className={`relative mt-4 overflow-hidden rounded-2xl bg-gradient-to-br ${activeFit.gradientClass} p-5 text-white shadow-xl transition-all duration-300`}
-                  >
+                  {/* Modern Obsidian Card dengan Luminous Top-Left Purple Brush Glow & Faint Grid (ala referensi) */}
+                  <div className="relative mt-4 overflow-hidden rounded-2xl border border-white/10 bg-[#07070b] p-5 text-white shadow-[0_20px_44px_rgba(0,0,0,0.48)]">
+                    {/* Luminous Top-Left Purple Brush Glow */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-white/15 blur-2xl"
+                      className="pointer-events-none absolute -top-16 -left-16 h-64 w-72 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(216,180,254,0.55)_0%,rgba(147,51,234,0.34)_38%,rgba(88,28,135,0.12)_65%,transparent_80%)] blur-2xl"
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute -bottom-14 -left-10 h-36 w-36 rounded-full bg-purple-400/20 blur-2xl"
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(192,132,252,0.22),transparent_52%)]"
+                    />
+                    {/* Faint Architectural Grid yang hanya muncul di area cahaya sudut kiri atas */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 opacity-45"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
+                        backgroundSize: "34px 34px",
+                        maskImage:
+                          "radial-gradient(circle at 22% 28%, black 0%, transparent 72%)",
+                        WebkitMaskImage:
+                          "radial-gradient(circle at 22% 28%, black 0%, transparent 72%)",
+                      }}
                     />
 
-                    <div className="relative z-10 flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 backdrop-blur-sm">
-                          <Sparkles className="h-4 w-4 text-white" />
-                        </span>
-                        <div>
-                          <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/75">
-                            JEJAKLAB STUDIO
-                          </p>
-                          <p className="text-xs font-extrabold tracking-wide text-white">
-                            {activeFit.label.toUpperCase()}
-                          </p>
-                        </div>
-                      </div>
-
-                      <span className="rounded-md bg-white/15 px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] uppercase text-white backdrop-blur-sm">
-                        {activeFit.code}
+                    {/* Baris Atas: Frosted Glass Pill + Logo Brand JejakLab (tanpa ikon truk/box generik) */}
+                    <div className="relative z-10 flex items-center justify-between gap-3">
+                      <span className="inline-flex items-center rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[10px] font-semibold tracking-[0.16em] uppercase text-white/85 backdrop-blur-md">
+                        {activeShipping.badge}
                       </span>
+
+                      <Image
+                        src="/images/hero/Icon.png"
+                        alt="JejakLab mark"
+                        width={20}
+                        height={40}
+                        className="h-6 w-auto object-contain opacity-80 invert"
+                      />
                     </div>
 
-                    <p className="relative z-10 mt-4 text-xs text-white/80">
-                      {activeFit.hint}
-                    </p>
+                    {/* Hirarki Tipografi Editorial ala Referensi */}
+                    <div className="relative z-10 mt-4">
+                      <p className="text-lg font-bold tracking-tight text-white">
+                        {activeShipping.passTitle}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-white/60">
+                        {summary.totalItems}{" "}
+                        {summary.totalItems === 1 ? "pair" : "pairs"} ready for
+                        worldwide dispatch ·{" "}
+                        {form.shippingMethod === "express"
+                          ? "3–4 business days"
+                          : "5–8 business days"}
+                      </p>
+                    </div>
 
-                    <div className="relative z-10 mt-5 flex items-end justify-between gap-4">
+                    {/* Metadata Live Bersih di Bagian Bawah Kartu */}
+                    <div className="relative z-10 mt-6 grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
                       <div className="min-w-0">
-                        <p className="text-[9px] font-semibold tracking-[0.18em] uppercase text-white/60">
-                          Order Pass For
+                        <p className="text-[9px] font-semibold tracking-[0.16em] uppercase text-white/45">
+                          Recipient
                         </p>
-                        <p className="mt-0.5 truncate text-xs font-bold tracking-wider uppercase text-white">
-                          {form.fullName.trim() || "YOUR NAME"}
+                        <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                          {form.fullName.trim() || "Your Name"}
                         </p>
                       </div>
 
-                      <div className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-white/90">
-                        <Truck className="h-3.5 w-3.5 text-white/80" />
-                        <span>
-                          {form.shippingMethod === "express"
-                            ? "3–4 Days"
-                            : "5–8 Days"}
-                        </span>
+                      <div className="min-w-0">
+                        <p className="text-[9px] font-semibold tracking-[0.16em] uppercase text-white/45">
+                          Destination
+                        </p>
+                        <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                          {destinationLabel || "Your City"}
+                        </p>
+                      </div>
+
+                      <div className="text-right">
+                        <p className="text-[9px] font-semibold tracking-[0.16em] uppercase text-white/45">
+                          Total
+                        </p>
+                        <p className="mt-0.5 text-xs font-extrabold text-purple-300">
+                          {formatUsdFromCents(pricing.totalCents)}
+                        </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* 3-Dot Indicator untuk Fit Profile */}
+                  {/* 2-Dot Indicator untuk Standard / Express */}
                   <div className="mt-3 flex items-center justify-center gap-2">
-                    {FOOT_WIDTH_PROFILES.map((profile) => {
-                      const isActive = profile.value === form.footWidth;
+                    {SHIPPING_OPTIONS.map((option) => {
+                      const isActive = option.value === form.shippingMethod;
                       return (
                         <button
-                          key={profile.value}
+                          key={option.value}
                           type="button"
-                          onClick={() => updateField("footWidth", profile.value)}
-                          aria-label={`Select ${profile.label}`}
+                          onClick={() =>
+                            updateField("shippingMethod", option.value)
+                          }
+                          aria-label={`Select ${option.passTitle}`}
                           className={`h-2 rounded-full transition-all cursor-pointer ${
                             isActive
                               ? "w-5 bg-accent"
@@ -758,7 +735,7 @@ export function CheckoutClient() {
                   </div>
                 </div>
 
-                {/* Form Inputs Gaya Underline Minimalis (Shipping & Fit Details) */}
+                {/* Form Inputs Gaya Underline Minimalis (Shipping & Delivery Details) */}
                 <div className="mt-6 space-y-4">
                   <div>
                     <label
@@ -901,45 +878,47 @@ export function CheckoutClient() {
 
                     <div>
                       <label
-                        htmlFor="fitNotes"
+                        htmlFor="deliveryNotes"
                         className="block text-[10px] font-bold tracking-[0.16em] uppercase text-ink"
                       >
-                        Fit Notes (Opt.)
+                        Delivery Notes (Opt.)
                       </label>
                       <input
-                        id="fitNotes"
+                        id="deliveryNotes"
                         type="text"
-                        value={form.fitNotes ?? ""}
+                        value={form.deliveryNotes ?? ""}
                         onChange={(e) =>
-                          updateField("fitNotes", e.target.value)
+                          updateField("deliveryNotes", e.target.value)
                         }
-                        placeholder="High arch, soft heel"
+                        placeholder="Leave with security"
                         className="mt-1.5 w-full border-b border-line bg-transparent pb-2 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-accent"
                       />
                     </div>
                   </div>
 
-                  {/* Checkbox Simpan Profil Fit (ala "Save card information") */}
+                  {/* Checkbox Simpan Alamat Pengiriman */}
                   <label className="flex items-center gap-2.5 pt-1 text-xs text-ink-muted cursor-pointer">
                     <button
                       type="button"
                       role="checkbox"
-                      aria-checked={saveFitProfile}
-                      onClick={() => setSaveFitProfile((prev) => !prev)}
+                      aria-checked={saveShippingDetails}
+                      onClick={() => setSaveShippingDetails((prev) => !prev)}
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors cursor-pointer ${
-                        saveFitProfile
+                        saveShippingDetails
                           ? "border-accent bg-accent text-accent-ink"
                           : "border-line bg-surface"
                       }`}
                     >
-                      {saveFitProfile && <Check className="h-3 w-3 stroke-3" />}
+                      {saveShippingDetails && (
+                        <Check className="h-3 w-3 stroke-3" />
+                      )}
                     </button>
-                    <span>Save fit preference for faster checkout</span>
+                    <span>Save shipping details for faster checkout</span>
                   </label>
                 </div>
               </form>
 
-              {/* Detached Full-Width Bold PURCHASE Button sejajar tepat di tepi bawah dengan Summary Box kiri */}
+              {/* Detached Full-Width Bold PLACE ORDER Button sejajar tepat di tepi bawah dengan Summary Box kiri */}
               <button
                 type="submit"
                 form="checkout-form"

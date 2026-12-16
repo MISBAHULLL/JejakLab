@@ -1,6 +1,5 @@
 import { type CartItem, getCartSummary } from "../cart/cartService";
 
-export type FootWidthProfile = "narrow" | "standard" | "wide";
 export type ShippingMethod = "standard" | "express";
 
 export interface CheckoutFormInput {
@@ -10,9 +9,8 @@ export interface CheckoutFormInput {
   readonly city: string;
   readonly postalCode: string;
   readonly country: string;
-  readonly footWidth: FootWidthProfile;
   readonly shippingMethod: ShippingMethod;
-  readonly fitNotes?: string;
+  readonly deliveryNotes?: string;
 }
 
 export type CheckoutFieldName =
@@ -199,7 +197,7 @@ export function buildOrderRecord(
       city: customer.city.trim(),
       postalCode: customer.postalCode.trim(),
       country: customer.country.trim(),
-      fitNotes: customer.fitNotes?.trim() || undefined,
+      deliveryNotes: customer.deliveryNotes?.trim() || undefined,
     },
     pricing,
   };
