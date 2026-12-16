@@ -2,14 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  type AddToCartInput,
-  type CartItem,
-  addItemToCart,
-  getCartSummary,
-  removeItemFromCart,
-  updateCartItemQuantity,
-} from "@/domain/cart/cartService";
+import { useCart } from "@/components/cart/CartProvider";
 import {
   getMostPopularSpotlight,
   selectCatalogProducts,
@@ -20,7 +13,6 @@ import type {
   ProductCategory,
   ShortReel,
 } from "@/domain/catalog/types";
-import { CartDrawer } from "./CartDrawer";
 import { Footer } from "./Footer";
 import { HeroShowcase } from "./HeroShowcase";
 import { Navbar } from "./Navbar";
@@ -45,11 +37,9 @@ export function StorefrontClient({
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<ProductCategory>("men");
   const [search, setSearch] = useState("");
-  const [cartItems, setCartItems] = useState<readonly CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const cartSummary = getCartSummary(cartItems);
+  const { summary: cartSummary, openCart, addItem } = useCart();
 
   // Data untuk Hero (mengikuti tab Men/Women/Kids & kolom search)
   const heroProducts = selectCatalogProducts(products, {
@@ -79,23 +69,6 @@ export function StorefrontClient({
     maxPriceCents: 12000,
   });
 
-  function handleAddToCart(input: AddToCartInput) {
-    setCartItems((prev) => addItemToCart(prev, input));
-    setIsCartOpen(true);
-  }
-
-  function handleUpdateCartQuantity(lineKey: string, nextQuantity: number) {
-    setCartItems((prev) => updateCartItemQuantity(prev, lineKey, nextQuantity));
-  }
-
-  function handleRemoveCartItem(lineKey: string) {
-    setCartItems((prev) => removeItemFromCart(prev, lineKey));
-  }
-
-  function handleClearCart() {
-    setCartItems([]);
-  }
-
   function handleSelectCategoryAndScroll(category: ProductCategory) {
     setActiveCategory(category);
     setSearch("");
@@ -121,15 +94,12 @@ export function StorefrontClient({
         search={search}
         onSearchChange={setSearch}
         cartCount={cartSummary.totalItems}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={openCart}
         onOpenMenu={() => setIsMenuOpen(true)}
       />
 
       <main>
-        <HeroShowcase
-          products={heroProducts}
-          onAddToCart={handleAddToCart}
-        />
+        <HeroShowcase products={heroProducts} onAddToCart={addItem} />
 
         {/* Sub-Unit 2B.1: Reusable Carousels (New In & In High Demand) */}
         <ProductCarouselSection
@@ -195,16 +165,6 @@ export function StorefrontClient({
       </main>
 
       <Footer />
-
-      {/* Unit 2C: Slide-Over Cart Drawer */}
-      <CartDrawer
-        isOpen={isCartOpen}
-        items={cartItems}
-        onClose={() => setIsCartOpen(false)}
-        onUpdateQuantity={handleUpdateCartQuantity}
-        onRemoveItem={handleRemoveCartItem}
-        onClearCart={handleClearCart}
-      />
 
       {/* Unit 2D: Slide-Over Mega Menu (Sidebar Extended) */}
       <SidebarMenu

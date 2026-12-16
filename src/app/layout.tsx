@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
+import { CartProvider } from "@/components/cart/CartProvider";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -22,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={spaceGrotesk.variable}>
       <body className="min-h-screen font-[family-name:var(--font-space-grotesk)]">
-        {children}
+        <CartProvider>{children}</CartProvider>
       </body>
     </html>
   );

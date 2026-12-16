@@ -21,15 +21,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { CartDrawer } from "@/components/storefront/CartDrawer";
+import { useCart } from "@/components/cart/CartProvider";
 import { ThemeToggle } from "@/components/storefront/ThemeToggle";
-import {
-  type CartItem,
-  addItemToCart,
-  getCartSummary,
-  removeItemFromCart,
-  updateCartItemQuantity,
-} from "@/domain/cart/cartService";
 import { getEffectivePriceCents } from "@/domain/catalog/catalogService";
 import {
   formatUsdFromCents,
@@ -67,8 +60,8 @@ export function ProductDetailClient({
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0]);
   const [isWishlisted, setIsWishlisted] = useState(false);
-  const [cartItems, setCartItems] = useState<readonly CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const { summary: cartSummary, openCart, addItem } = useCart();
 
   const stageTrackRef = useRef<HTMLDivElement>(null);
   const dragStateRef = useRef({
@@ -90,7 +83,6 @@ export function ProductDetailClient({
     product.priceCents,
     product.discountPercent
   );
-  const cartSummary = getCartSummary(cartItems);
 
   // Gunakan foto sudut asli (product.gallery) jika tersedia; selain itu fallback ke sudut dinamis
   const studioSlides: readonly GallerySlide[] =
@@ -221,17 +213,14 @@ export function ProductDetailClient({
   }
 
   function handleAddToCart() {
-    setCartItems((prev) =>
-      addItemToCart(prev, {
-        productId: product.id,
-        productName: product.name,
-        imageUrl: studioImage,
-        colorName: activeColor.name,
-        size: selectedSize,
-        unitPriceCents: effectivePrice,
-      })
-    );
-    setIsCartOpen(true);
+    addItem({
+      productId: product.id,
+      productName: product.name,
+      imageUrl: studioImage,
+      colorName: activeColor.name,
+      size: selectedSize,
+      unitPriceCents: effectivePrice,
+    });
   }
 
   function getStudioImageStyle(kind: GallerySlideKind) {
@@ -289,7 +278,7 @@ export function ProductDetailClient({
             <ThemeToggle />
             <button
               type="button"
-              onClick={() => setIsCartOpen(true)}
+              onClick={openCart}
               aria-label={`Open shopping bag (${cartSummary.totalItems} items)`}
               className="relative inline-flex items-center justify-center p-1.5 text-ink transition-transform duration-200 hover:scale-110 cursor-pointer"
             >
@@ -858,19 +847,6 @@ export function ProductDetailClient({
           </section>
         )}
       </main>
-
-      <CartDrawer
-        isOpen={isCartOpen}
-        items={cartItems}
-        onClose={() => setIsCartOpen(false)}
-        onUpdateQuantity={(lineKey, nextQty) =>
-          setCartItems((prev) => updateCartItemQuantity(prev, lineKey, nextQty))
-        }
-        onRemoveItem={(lineKey) =>
-          setCartItems((prev) => removeItemFromCart(prev, lineKey))
-        }
-        onClearCart={() => setCartItems([])}
-      />
     </div>
   );
 }
