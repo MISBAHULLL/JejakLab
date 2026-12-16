@@ -1,14 +1,15 @@
 import { StorefrontClient } from "@/components/storefront/StorefrontClient";
-import {
-  CATALOG_SEED,
-  REVIEWS_SEED,
-  SHORTS_SEED,
-} from "@/domain/catalog/seed";
+import { listPublishedProducts } from "@/db/repositories";
+import { REVIEWS_SEED, SHORTS_SEED } from "@/domain/catalog/seed";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const products = await listPublishedProducts();
+
   return (
     <StorefrontClient
-      products={CATALOG_SEED}
+      products={products}
       reviews={REVIEWS_SEED}
       shorts={SHORTS_SEED}
     />

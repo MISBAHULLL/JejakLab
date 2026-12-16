@@ -2,32 +2,32 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductDetailClient } from "@/components/product/ProductDetailClient";
 import {
-  getProductBySlug,
-  selectCatalogProducts,
-} from "@/domain/catalog/catalogService";
-import { CATALOG_SEED } from "@/domain/catalog/seed";
+  findPublishedProductBySlug,
+  listPublishedProducts,
+} from "@/db/repositories";
 
 interface ProductPageProps {
   readonly params: Promise<{ slug: string }>;
 }
 
 /**
- * Memberi tahu Next.js daftar slug publik agar bisa di-pre-render secara statis (SSG).
+ * Mengambil seluruh slug produk published langsung dari SQLite untuk SSG.
  */
-export function generateStaticParams(): { slug: string }[] {
-  return selectCatalogProducts(CATALOG_SEED).map((product) => ({
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  const products = await listPublishedProducts();
+  return products.map((product) => ({
     slug: product.slug,
   }));
 }
 
 /**
- * Mengatur judul tab & SEO meta description dinamis sesuai produk yang sedang dibuka.
+ * Mengatur judul tab & SEO meta description dinamis sesuai produk dari database.
  */
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(CATALOG_SEED, slug);
+  const product = await findPublishedProductBySlug(slug);
 
   if (!product) {
     return {
@@ -43,16 +43,19 @@ export async function generateMetadata({
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = getProductBySlug(CATALOG_SEED, slug);
+  const [product, allPublished] = await Promise.all([
+    findPublishedProductBySlug(slug),
+    listPublishedProducts(),
+  ]);
 
   if (!product) {
     notFound();
   }
 
-  const relatedProducts = selectCatalogProducts(CATALOG_SEED, {
-    category: product.category,
-  })
-    .filter((item) => item.id !== product.id)
+  const relatedProducts = allPublished
+    .filter(
+      (item) => item.category === product.category && item.id !== product.id
+    )
     .slice(0, 4);
 
   return (

@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Loader2,
   Lock,
   Minus,
   Plus,
@@ -26,7 +27,6 @@ import {
   EXPRESS_SHIPPING_CENTS,
   type OrderRecord,
   type ShippingMethod,
-  buildOrderRecord,
   calculateCheckoutPricing,
   validateCheckoutForm,
 } from "@/domain/checkout/checkoutService";
@@ -76,6 +76,8 @@ export function CheckoutClient() {
   const [saveShippingDetails, setSaveShippingDetails] = useState(true);
   const [promoDraft, setPromoDraft] = useState("");
   const [submittedPromo, setSubmittedPromo] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(
     null
   );
@@ -115,22 +117,64 @@ export function CheckoutClient() {
     setSubmittedPromo("");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
 
+    // 1. Fast client-side validation sebelum hit network
     const validationErrors = validateCheckoutForm(form);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
-    // 1. Buat Order Snapshot immutable SEBELUM keranjang dikosongkan
-    const order = buildOrderRecord(items, form, pricing);
-    setConfirmedOrder(order);
+    setIsSubmitting(true);
+    setSubmitError(null);
 
-    // 2. Kosongkan keranjang global + localStorage
-    clearCart();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    try {
+      // 2. Kirim hanya ID item + qty + data form ke server (harga dihitung ulang di server dari SQLite!)
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: items.map((item) => ({
+            productId: item.productId,
+            colorName: item.colorName,
+            size: item.size,
+            quantity: item.quantity,
+          })),
+          customer: form,
+          promoCode: submittedPromo || undefined,
+        }),
+      });
+
+      const data = (await response.json()) as {
+        order?: OrderRecord;
+        error?: string;
+        fieldErrors?: CheckoutValidationErrors;
+      };
+
+      if (!response.ok || !data.order) {
+        if (data.fieldErrors) {
+          setErrors(data.fieldErrors);
+        }
+        setSubmitError(
+          data.error ?? "Unable to process your order. Please try again."
+        );
+        return;
+      }
+
+      // 3. Gunakan OrderRecord resmi yang sudah tersimpan di SQLite, lalu kosongkan keranjang
+      setConfirmedOrder(data.order);
+      clearCart();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      setSubmitError(
+        "Network error while submitting your order. Please check your connection."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const destinationLabel = [form.city.trim(), form.country.trim()]
@@ -320,7 +364,16 @@ export function CheckoutClient() {
                 </div>
               </div>
 
-              <div className="mt-8 flex justify-end">
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                <a
+                  href={`/api/orders/${confirmedOrder.orderCode}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-semibold text-ink-muted underline-offset-4 transition-colors hover:text-accent hover:underline"
+                >
+                  Verify saved order record (API JSON)
+                </a>
+
                 <Link
                   href="/"
                   className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-xs font-bold tracking-[0.18em] uppercase text-accent-ink transition-colors hover:bg-accent-hover"
@@ -918,15 +971,34 @@ export function CheckoutClient() {
                 </div>
               </form>
 
+              {submitError && (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-500"
+                >
+                  {submitError}
+                </p>
+              )}
+
               {/* Detached Full-Width Bold PLACE ORDER Button sejajar tepat di tepi bawah dengan Summary Box kiri */}
               <button
                 type="submit"
                 form="checkout-form"
-                className="mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-accent py-4 text-xs font-extrabold tracking-[0.22em] uppercase text-accent-ink shadow-lg shadow-accent/20 transition-all hover:bg-accent-hover cursor-pointer"
+                disabled={isSubmitting}
+                className="mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-accent py-4 text-xs font-extrabold tracking-[0.22em] uppercase text-accent-ink shadow-lg shadow-accent/20 transition-all hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
-                <span>Place Order</span>
-                <span>·</span>
-                <span>{formatUsdFromCents(pricing.totalCents)}</span>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Saving Order...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Place Order</span>
+                    <span>·</span>
+                    <span>{formatUsdFromCents(pricing.totalCents)}</span>
+                  </>
+                )}
               </button>
             </aside>
           </div>
